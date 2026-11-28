@@ -1,6 +1,8 @@
 
 "use server";
 
+import { randomUUID } from "node:crypto";
+
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -57,7 +59,7 @@ export async function tambahTransaksiAction(
             ? "PEMASUKAN"
             : "PENGELUARAN",
         kategori: hasil.data.category,
-        nomorBukti: `TRX-${Date.now()}`,
+        nomorBukti: `TRX-${randomUUID()}`,
         kasId: kas.id,
       },
     });
@@ -130,6 +132,18 @@ export async function ubahTransaksiAction(
     });
   } catch (error) {
     console.error("ubahTransaksiAction gagal:", error);
+
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2025"
+    ) {
+      return {
+        pesan: "Transaksi yang ingin diperbarui tidak ditemukan.",
+        nilai,
+      };
+    }
 
     return {
       pesan: "Transaksi gagal diperbarui. Silakan periksa data.",
