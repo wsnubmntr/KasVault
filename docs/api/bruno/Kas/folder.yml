@@ -1,0 +1,10 @@
+info:
+  name: Kas
+  type: folder
+
+request:
+  auth: inherit
+
+docs:
+  content: Kas and its related transactions
+  type: text/markdown

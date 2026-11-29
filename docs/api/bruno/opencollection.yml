@@ -1,0 +1,16 @@
+opencollection: 1.0.0
+
+info:
+  name: KasVault API
+
+docs:
+  content: |
+    OpenAPI documentation for the implemented KasVault v1 Kas endpoints.
+    Decimal values are represented as JSON strings to preserve precision.
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

@@ -1,0 +1,240 @@
+info:
+  name: Delete Kas
+  type: http
+  seq: 5
+  tags:
+    - Kas
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/v1/kas/:id"
+  params:
+    - name: id
+      value: "1"
+      type: path
+      description: Positive integer ID of the Kas.
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status harus 409 Conflict", function() {
+          expect(res.status).to.equal(409);
+        });
+
+        test("Response menggunakan Problem Details", function() {
+          expect(res.headers["content-type"]).to.include("application/problem+json");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 204 Response
+    description: Kas deleted. The response has no body.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: Invalid path ID
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Permintaan tidak valid",
+            "status": 400,
+            "detail": "Satu atau lebih nilai tidak memenuhi aturan validasi.",
+            "errors": {
+              "_form": [
+                "ID harus berupa bilangan bulat positif."
+              ]
+            }
+          }
+  - name: Invalid pagination query
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Permintaan tidak valid",
+            "status": 400,
+            "detail": "Satu atau lebih nilai tidak memenuhi aturan validasi.",
+            "errors": {
+              "batas": [
+                "Nilai harus berupa bilangan bulat positif."
+              ]
+            }
+          }
+  - name: Malformed JSON
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "JSON tidak valid",
+            "status": 400,
+            "detail": "Body request harus berisi JSON yang valid."
+          }
+  - name: 404 Response
+    description: Kas with the requested ID does not exist.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Kas tidak ditemukan",
+            "status": 404,
+            "detail": "Data kas dengan ID tersebut tidak ditemukan."
+          }
+  - name: Kas name is already in use
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Konflik",
+            "status": 409,
+            "detail": "Nama kas sudah digunakan."
+          }
+  - name: Kas still has related transactions
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Kas masih memiliki transaksi",
+            "status": 409,
+            "detail": "Kas tidak dapat dihapus selama transaksi masih terhubung."
+          }
+  - name: 500 Response
+    description: |
+      Prisma errors recognized by the route are returned as Problem Details.
+      Other unexpected errors are rethrown to Next.js and may use a
+      framework-generated response body and media type.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Kesalahan server",
+            "status": 500,
+            "detail": "Operasi kas tidak dapat diproses."
+          }
+
+docs: |
+  Deletes a Kas only when it has no related transactions. The database
+  relation uses `onDelete: Restrict`.

@@ -1,0 +1,22 @@
+﻿info:
+  name: GET List Kas - Success
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/kas"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status harus 200 OK", function() {
+          expect(res.status).to.equal(200);
+        });
+
+        test("Response memiliki data dan meta", function() {
+          expect(res.body).to.have.property("data");
+          expect(res.body).to.have.property("meta");
+        });
