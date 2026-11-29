@@ -64,6 +64,79 @@ export const skemaKas = z.object({
 
 export type MasukanKas = z.infer<typeof skemaKas>;
 
+const skemaSaldoAwalApi = z
+  .string()
+  .trim()
+  .regex(
+    /^\d{1,10}(?:\.\d{1,2})?$/,
+    "Saldo awal harus berupa string desimal nonnegatif dengan maksimal 2 angka desimal."
+  )
+  .transform((value) => {
+    const [integer, fraction = ""] = value.split(".");
+    const normalizedInteger = integer.replace(/^0+(?=\d)/, "");
+    return `${normalizedInteger}.${fraction.padEnd(2, "0")}`;
+  });
+
+const fieldKasApi = {
+  nama: z
+    .string()
+    .trim()
+    .min(3, "Nama kas minimal 3 karakter.")
+    .max(100, "Nama kas maksimal 100 karakter."),
+  periode: z
+    .string()
+    .trim()
+    .min(4, "Periode wajib diisi.")
+    .max(20, "Periode maksimal 20 karakter."),
+  // API mengirim Decimal sebagai string presisi penuh; teruskan hasil ini ke Prisma tanpa konversi Number.
+  saldoAwal: skemaSaldoAwalApi,
+};
+
+export const skemaKasBaru = z.strictObject(fieldKasApi);
+
+export const skemaKasUbah = z
+  .strictObject({
+    nama: fieldKasApi.nama.optional(),
+    periode: fieldKasApi.periode.optional(),
+    saldoAwal: fieldKasApi.saldoAwal.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "Minimal satu field harus dikirim.",
+  });
+
+const skemaBilanganQuery = (nilaiDefault: string, batasAtas?: number) =>
+  z.preprocess(
+    (value) => (value === undefined ? nilaiDefault : value),
+    z
+      .string()
+      .regex(/^[1-9]\d*$/, "Nilai harus berupa bilangan bulat positif.")
+      .transform(Number)
+      .pipe(
+        batasAtas === undefined
+          ? z.number().int().positive().max(Number.MAX_SAFE_INTEGER)
+          : z.number().int().positive().max(batasAtas)
+      )
+  );
+
+export const skemaKueriKas = z.strictObject({
+  halaman: skemaBilanganQuery("1"),
+  batas: skemaBilanganQuery("10", 50),
+  nama: z.string().trim().min(1).max(100).optional(),
+  periode: z.string().trim().min(1).max(20).optional(),
+});
+
+export const skemaId = z
+  .string()
+  .regex(/^[1-9]\d*$/, "ID harus berupa bilangan bulat positif.")
+  .transform(Number)
+  .pipe(
+    z
+      .number()
+      .int()
+      .positive()
+      .max(2_147_483_647, "ID terlalu besar.")
+  );
+
 export const skemaMasuk = z.object({
   email: z.email("Format email tidak valid."),
   kataSandi: z.string().min(8, "Kata sandi minimal 8 karakter."),
