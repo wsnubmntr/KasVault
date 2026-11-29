@@ -105,6 +105,18 @@ export async function ubahKasAction(
   } catch (error) {
     console.error("ubahKasAction gagal:", error);
 
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2025"
+    ) {
+      return {
+        pesan: "Kas yang ingin diperbarui tidak ditemukan.",
+        nilai,
+      };
+    }
+
     return {
       pesan: "Kas gagal diperbarui. Periksa data yang dimasukkan.",
       nilai,
