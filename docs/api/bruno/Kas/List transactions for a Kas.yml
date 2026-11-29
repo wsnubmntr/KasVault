@@ -1,0 +1,258 @@
+info:
+  name: List transactions for a Kas
+  type: http
+  seq: 6
+  tags:
+    - Kas
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/kas/:id/transaksi"
+  params:
+    - name: id
+      value: "1"
+      type: path
+      description: Positive integer ID of the Kas.
+    - name: halaman
+      value: "1"
+      type: query
+      description: One-based page number. Defaults to 1.
+    - name: batas
+      value: "10"
+      type: query
+      description: Page size. Defaults to 10 and cannot exceed 50.
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Paginated transactions related to the Kas.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id/transaksi"
+      method: GET
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+        - name: halaman
+          value: "1"
+          type: query
+          description: One-based page number. Defaults to 1.
+        - name: batas
+          value: "10"
+          type: query
+          description: Page size. Defaults to 10 and cannot exceed 50.
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": [
+              {
+                "id": 21,
+                "tanggal": "2026-11-28T10:30:00.000Z",
+                "jenis": "PEMASUKAN",
+                "deskripsi": "Iuran bulanan",
+                "kategori": "Iuran",
+                "jumlah": "25000",
+                "nomorBukti": "TRX-2026-001",
+                "kasId": 1
+              }
+            ],
+            "meta": {
+              "halaman": 1,
+              "batas": 10,
+              "total": 1
+            }
+          }
+  - name: Invalid path ID
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id/transaksi"
+      method: GET
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+        - name: halaman
+          value: "1"
+          type: query
+          description: One-based page number. Defaults to 1.
+        - name: batas
+          value: "10"
+          type: query
+          description: Page size. Defaults to 10 and cannot exceed 50.
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Permintaan tidak valid",
+            "status": 400,
+            "detail": "Satu atau lebih nilai tidak memenuhi aturan validasi.",
+            "errors": {
+              "_form": [
+                "ID harus berupa bilangan bulat positif."
+              ]
+            }
+          }
+  - name: Invalid pagination query
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id/transaksi"
+      method: GET
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+        - name: halaman
+          value: "1"
+          type: query
+          description: One-based page number. Defaults to 1.
+        - name: batas
+          value: "10"
+          type: query
+          description: Page size. Defaults to 10 and cannot exceed 50.
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Permintaan tidak valid",
+            "status": 400,
+            "detail": "Satu atau lebih nilai tidak memenuhi aturan validasi.",
+            "errors": {
+              "batas": [
+                "Nilai harus berupa bilangan bulat positif."
+              ]
+            }
+          }
+  - name: Malformed JSON
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id/transaksi"
+      method: GET
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+        - name: halaman
+          value: "1"
+          type: query
+          description: One-based page number. Defaults to 1.
+        - name: batas
+          value: "10"
+          type: query
+          description: Page size. Defaults to 10 and cannot exceed 50.
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "JSON tidak valid",
+            "status": 400,
+            "detail": "Body request harus berisi JSON yang valid."
+          }
+  - name: 404 Response
+    description: Kas with the requested ID does not exist.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id/transaksi"
+      method: GET
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+        - name: halaman
+          value: "1"
+          type: query
+          description: One-based page number. Defaults to 1.
+        - name: batas
+          value: "10"
+          type: query
+          description: Page size. Defaults to 10 and cannot exceed 50.
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Kas tidak ditemukan",
+            "status": 404,
+            "detail": "Data kas dengan ID tersebut tidak ditemukan."
+          }
+  - name: 500 Response
+    description: |
+      Prisma errors recognized by the route are returned as Problem Details.
+      Other unexpected errors are rethrown to Next.js and may use a
+      framework-generated response body and media type.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id/transaksi"
+      method: GET
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+        - name: halaman
+          value: "1"
+          type: query
+          description: One-based page number. Defaults to 1.
+        - name: batas
+          value: "10"
+          type: query
+          description: Page size. Defaults to 10 and cannot exceed 50.
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Kesalahan server",
+            "status": 500,
+            "detail": "Operasi kas tidak dapat diproses."
+          }
+
+docs: |
+  Returns transactions related to the Kas, ordered by `tanggal`
+  descending and then `id` descending. `jumlah` is returned as a string.

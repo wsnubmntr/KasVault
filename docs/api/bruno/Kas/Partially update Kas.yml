@@ -1,0 +1,625 @@
+info:
+  name: Partially update Kas
+  type: http
+  seq: 4
+  tags:
+    - Kas
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/kas/:id"
+  params:
+    - name: id
+      value: "1"
+      type: path
+      description: Positive integer ID of the Kas.
+  body:
+    type: json
+    data: |-
+      {
+        "periode": "2027/2028"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response (Change the Kas period)
+    description: Kas updated.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "periode": "2027/2028"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": {
+              "id": 1,
+              "nama": "Kas Kelas Ilmu Komputer",
+              "periode": "2027/2028",
+              "saldoAwal": "500000",
+              "dibuatPada": "2026-11-29T07:00:00.000Z"
+            }
+          }
+  - name: 200 Response (Set a precise decimal balance)
+    description: Kas updated.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "saldoAwal": "275000.25"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": {
+              "id": 1,
+              "nama": "Kas Kelas Ilmu Komputer",
+              "periode": "2027/2028",
+              "saldoAwal": "500000",
+              "dibuatPada": "2026-11-29T07:00:00.000Z"
+            }
+          }
+  - name: Invalid path ID (Change the Kas period)
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "periode": "2027/2028"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Permintaan tidak valid",
+            "status": 400,
+            "detail": "Satu atau lebih nilai tidak memenuhi aturan validasi.",
+            "errors": {
+              "_form": [
+                "ID harus berupa bilangan bulat positif."
+              ]
+            }
+          }
+  - name: Invalid path ID (Set a precise decimal balance)
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "saldoAwal": "275000.25"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Permintaan tidak valid",
+            "status": 400,
+            "detail": "Satu atau lebih nilai tidak memenuhi aturan validasi.",
+            "errors": {
+              "_form": [
+                "ID harus berupa bilangan bulat positif."
+              ]
+            }
+          }
+  - name: Invalid pagination query (Change the Kas period)
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "periode": "2027/2028"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Permintaan tidak valid",
+            "status": 400,
+            "detail": "Satu atau lebih nilai tidak memenuhi aturan validasi.",
+            "errors": {
+              "batas": [
+                "Nilai harus berupa bilangan bulat positif."
+              ]
+            }
+          }
+  - name: Invalid pagination query (Set a precise decimal balance)
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "saldoAwal": "275000.25"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Permintaan tidak valid",
+            "status": 400,
+            "detail": "Satu atau lebih nilai tidak memenuhi aturan validasi.",
+            "errors": {
+              "batas": [
+                "Nilai harus berupa bilangan bulat positif."
+              ]
+            }
+          }
+  - name: Malformed JSON (Change the Kas period)
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "periode": "2027/2028"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "JSON tidak valid",
+            "status": 400,
+            "detail": "Body request harus berisi JSON yang valid."
+          }
+  - name: Malformed JSON (Set a precise decimal balance)
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "saldoAwal": "275000.25"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "JSON tidak valid",
+            "status": 400,
+            "detail": "Body request harus berisi JSON yang valid."
+          }
+  - name: 404 Response (Change the Kas period)
+    description: Kas with the requested ID does not exist.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "periode": "2027/2028"
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Kas tidak ditemukan",
+            "status": 404,
+            "detail": "Data kas dengan ID tersebut tidak ditemukan."
+          }
+  - name: 404 Response (Set a precise decimal balance)
+    description: Kas with the requested ID does not exist.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "saldoAwal": "275000.25"
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Kas tidak ditemukan",
+            "status": 404,
+            "detail": "Data kas dengan ID tersebut tidak ditemukan."
+          }
+  - name: Kas name is already in use (Change the Kas period)
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "periode": "2027/2028"
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Konflik",
+            "status": 409,
+            "detail": "Nama kas sudah digunakan."
+          }
+  - name: Kas name is already in use (Set a precise decimal balance)
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "saldoAwal": "275000.25"
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Konflik",
+            "status": 409,
+            "detail": "Nama kas sudah digunakan."
+          }
+  - name: Kas still has related transactions (Change the Kas period)
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "periode": "2027/2028"
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Kas masih memiliki transaksi",
+            "status": 409,
+            "detail": "Kas tidak dapat dihapus selama transaksi masih terhubung."
+          }
+  - name: Kas still has related transactions (Set a precise decimal balance)
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "saldoAwal": "275000.25"
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Kas masih memiliki transaksi",
+            "status": 409,
+            "detail": "Kas tidak dapat dihapus selama transaksi masih terhubung."
+          }
+  - name: 422 Response (Change the Kas period)
+    description: Valid JSON body failed Zod validation.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "periode": "2027/2028"
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Permintaan tidak valid",
+            "status": 422,
+            "detail": "Satu atau lebih nilai tidak memenuhi aturan validasi.",
+            "errors": {
+              "_form": [
+                "Minimal satu field harus dikirim."
+              ]
+            }
+          }
+  - name: 422 Response (Set a precise decimal balance)
+    description: Valid JSON body failed Zod validation.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "saldoAwal": "275000.25"
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Permintaan tidak valid",
+            "status": 422,
+            "detail": "Satu atau lebih nilai tidak memenuhi aturan validasi.",
+            "errors": {
+              "_form": [
+                "Minimal satu field harus dikirim."
+              ]
+            }
+          }
+  - name: 500 Response (Change the Kas period)
+    description: |
+      Prisma errors recognized by the route are returned as Problem Details.
+      Other unexpected errors are rethrown to Next.js and may use a
+      framework-generated response body and media type.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "periode": "2027/2028"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Kesalahan server",
+            "status": 500,
+            "detail": "Operasi kas tidak dapat diproses."
+          }
+  - name: 500 Response (Set a precise decimal balance)
+    description: |
+      Prisma errors recognized by the route are returned as Problem Details.
+      Other unexpected errors are rethrown to Next.js and may use a
+      framework-generated response body and media type.
+    request:
+      url: "{{baseUrl}}/api/v1/kas/:id"
+      method: PATCH
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Positive integer ID of the Kas.
+      body:
+        type: json
+        data: |-
+          {
+            "saldoAwal": "275000.25"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "about:blank",
+            "title": "Kesalahan server",
+            "status": 500,
+            "detail": "Operasi kas tidak dapat diproses."
+          }
+
+docs: |
+  Updates one or more Kas fields. At least one field is required.
+  `nama` must remain unique.
