@@ -4,19 +4,17 @@ import { connection } from "next/server";
 
 import Link from "next/link";
 
-import StatCard from "./components/StatCard";
+import PanelCuaca, { PanelCuacaLoading } from "./components/PanelCuaca";
 import GoalCard from "./components/GoalCard";
+import {
+  mulaiQueryTransaksiDashboard,
+  RingkasanKeuanganLoading,
+  RingkasanKeuanganPanel,
+  TransaksiTerbaruLoading,
+  TransaksiTerbaruPanel,
+} from "./components/DashboardKeuangan";
 import { keluar } from "./masuk/actions";
-import { prisma } from "../../lib/prisma";
 import { wajibLogin } from "@/lib/akses";
-
-function formatRupiah(amount: number) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 export default function Home() {
   return (
@@ -42,42 +40,7 @@ async function DashboardContent() {
   // Memeriksa sesi dan role pengguna
   const sesi = await wajibLogin();
 
-  // Mengambil seluruh transaksi dari database
-  const dataTransaksi = await prisma.transaksi.findMany({
-    orderBy: {
-      tanggal: "desc",
-    },
-  });
-
-  // Menghitung total pemasukan
-  const totalIncome = dataTransaksi
-    .filter((item) => item.jenis === "PEMASUKAN")
-    .reduce((total, item) => total + Number(item.jumlah), 0);
-
-  // Menghitung total pengeluaran
-  const totalExpense = dataTransaksi
-    .filter((item) => item.jenis === "PENGELUARAN")
-    .reduce((total, item) => total + Number(item.jumlah), 0);
-
-  // Menghitung saldo berdasarkan transaksi
-  const balance = totalIncome - totalExpense;
-
-  // Mengambil maksimal 5 transaksi terbaru
-  const transactions = dataTransaksi.slice(0, 5).map((transaksi) => ({
-    id: transaksi.id,
-    description: transaksi.deskripsi,
-    category: transaksi.kategori,
-    date: new Intl.DateTimeFormat("id-ID", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }).format(transaksi.tanggal),
-    amount: Number(transaksi.jumlah),
-    type:
-      transaksi.jenis === "PEMASUKAN"
-        ? "Pemasukan"
-        : "Pengeluaran",
-  }));
+  const dataTransaksi = mulaiQueryTransaksiDashboard();
 
   // Data tujuan keuangan masih berupa simulasi
   const goals = [
@@ -229,57 +192,13 @@ async function DashboardContent() {
             </div>
           </header>
 
-          <section
-            aria-labelledby="ringkasan-title"
-            className="mb-8"
-          >
-            <div className="mb-4">
-              <h2
-                id="ringkasan-title"
-                className="text-lg font-bold text-slate-900"
-              >
-                Ringkasan Keuangan
-              </h2>
+          <Suspense fallback={<PanelCuacaLoading />}>
+            <PanelCuaca />
+          </Suspense>
 
-              <p className="mt-1 text-sm text-slate-600">
-                Ringkasan berdasarkan data transaksi PostgreSQL.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard
-                title="Saldo Kas"
-                value={formatRupiah(balance)}
-                description="Selisih pemasukan dan pengeluaran"
-                icon="◇"
-                color="bg-emerald-100 text-emerald-700"
-              />
-
-              <StatCard
-                title="Total Pemasukan"
-                value={formatRupiah(totalIncome)}
-                description="Dari seluruh transaksi pemasukan"
-                icon="↓"
-                color="bg-blue-100 text-blue-700"
-              />
-
-              <StatCard
-                title="Total Pengeluaran"
-                value={formatRupiah(totalExpense)}
-                description="Dari seluruh transaksi pengeluaran"
-                icon="↑"
-                color="bg-orange-100 text-orange-700"
-              />
-
-              <StatCard
-                title="Anggota Organisasi"
-                value="30 orang"
-                description="Contoh jumlah anggota terdaftar"
-                icon="♧"
-                color="bg-violet-100 text-violet-700"
-              />
-            </div>
-          </section>
+          <Suspense fallback={<RingkasanKeuanganLoading />}>
+            <RingkasanKeuanganPanel dataTransaksi={dataTransaksi} />
+          </Suspense>
 
           <section
             id="tujuan"
@@ -312,124 +231,9 @@ async function DashboardContent() {
             </div>
           </section>
 
-          <section
-            id="transaksi"
-            aria-labelledby="transaksi-title"
-            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
-              <div>
-                <h2
-                  id="transaksi-title"
-                  className="text-lg font-bold text-slate-900"
-                >
-                  Transaksi Terbaru
-                </h2>
-
-                <p className="mt-1 text-sm text-slate-600">
-                  Catatan pemasukan dan pengeluaran organisasi.
-                </p>
-              </div>
-
-              <Link
-                href="/transaksi"
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-              >
-                Lihat transaksi
-              </Link>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[600px] text-left text-sm">
-                <caption className="sr-only">
-                  Daftar transaksi keuangan terbaru
-                </caption>
-
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
-                  <tr>
-                    <th scope="col" className="px-5 py-4 font-semibold">
-                      Transaksi
-                    </th>
-
-                    <th scope="col" className="px-5 py-4 font-semibold">
-                      Kategori
-                    </th>
-
-                    <th scope="col" className="px-5 py-4 font-semibold">
-                      Tanggal
-                    </th>
-
-                    <th
-                      scope="col"
-                      className="px-5 py-4 text-right font-semibold"
-                    >
-                      Jumlah
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-slate-100">
-                  {transactions.length > 0 ? (
-                    transactions.map((transaction) => (
-                      <tr
-                        key={transaction.id}
-                        className="hover:bg-slate-50"
-                      >
-                        <th
-                          scope="row"
-                          className="px-5 py-4 font-medium text-slate-800"
-                        >
-                          {transaction.description}
-                        </th>
-
-                        <td className="px-5 py-4 text-slate-600">
-                          {transaction.category}
-                        </td>
-
-                        <td className="whitespace-nowrap px-5 py-4 text-slate-600">
-                          {transaction.date}
-                        </td>
-
-                        <td
-                          className={`whitespace-nowrap px-5 py-4 text-right font-semibold ${
-                            transaction.type === "Pemasukan"
-                              ? "text-emerald-700"
-                              : "text-red-600"
-                          }`}
-                        >
-                          {transaction.type === "Pemasukan" ? "+" : "−"}
-                          {formatRupiah(transaction.amount)}
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td
-                        colSpan={4}
-                        className="px-5 py-8 text-center text-slate-500"
-                      >
-                        Belum ada transaksi yang tercatat.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div
-              id="riwayat"
-              className="border-t border-slate-100 bg-slate-50 px-5 py-4"
-            >
-              <p className="text-xs leading-5 text-slate-600">
-                <span className="font-semibold text-slate-700">
-                  Transparansi kas:
-                </span>{" "}
-                Riwayat aktivitas dan verifikasi perubahan transaksi
-                akan dikembangkan pada tahap berikutnya. Data transaksi
-                pada Dashboard diambil langsung dari database PostgreSQL.
-              </p>
-            </div>
-          </section>
+          <Suspense fallback={<TransaksiTerbaruLoading />}>
+            <TransaksiTerbaruPanel dataTransaksi={dataTransaksi} />
+          </Suspense>
 
           <footer className="py-8 text-center text-xs text-slate-600">
             KasVault © 2026 · Kas Terjaga, Organisasi Terpercaya.
