@@ -3,7 +3,7 @@ info:
   title: KasVault API
   version: 1.0.0
   description: |
-    OpenAPI documentation for the implemented KasVault v1 Kas endpoints.
+    OpenAPI documentation for the implemented KasVault v1 Kas and Cuaca endpoints.
     Decimal values are represented as JSON strings to preserve precision.
 servers:
   - url: http://localhost:3000
@@ -12,6 +12,8 @@ security: []
 tags:
   - name: Kas
     description: Kas and its related transactions
+  - name: Cuaca
+    description: Current campus weather information
 paths:
   /api/v1/kas:
     get:
@@ -237,6 +239,26 @@ paths:
         '500':
           $ref: '#/components/responses/InternalProblem'
 
+  /api/v1/cuaca:
+    get:
+      operationId: getCuaca
+      summary: Get campus weather
+      description: Returns the current campus temperature.
+      tags:
+        - Cuaca
+      responses:
+        '200':
+          description: Current campus temperature.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuacaResponse'
+              example:
+                data:
+                  temperature_2m: 28.5
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
   parameters:
     KasId:
@@ -301,6 +323,19 @@ components:
       examples:
         - '250000.5'
         - '500000'
+    CuacaResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - temperature_2m
+          properties:
+            temperature_2m:
+              type: number
+              description: Current campus air temperature in degrees Celsius.
     KasCreate:
       type: object
       additionalProperties: false
@@ -576,3 +611,14 @@ components:
             title: Kesalahan server
             status: 500
             detail: Operasi kas tidak dapat diproses.
+    ServiceUnavailable:
+      description: Campus weather data is temporarily unavailable.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Layanan cuaca tidak tersedia
+            status: 503
+            detail: Data suhu kampus sementara tidak tersedia.
