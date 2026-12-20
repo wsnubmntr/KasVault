@@ -1,0 +1,9 @@
+Waktu uji: 2026-12-20T09:33:21.006Z
+Lama pemulihan: 0.3 detik
+User 3 6b35751a6bdb341104a2efcb23796bb3
+Account 3 e06ac39305cd4ee5100e272c84ae98ce
+Kas 7 6272c31a47abdb6b59b78b9fee16f189
+KasAnggota 1 aac826787e356c9fa884a58fb0a5a54f
+Transaksi 20 6056e7e5a6bb28a2d8cb2841396a04bb
+Semua tabel identik dengan basis data asal.
+

@@ -1,0 +1,2 @@
+# Berkas yang dijalankan di dalam container Linux harus memakai LF.
+deploy/** text eol=lf

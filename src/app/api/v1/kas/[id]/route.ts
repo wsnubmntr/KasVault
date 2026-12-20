@@ -122,6 +122,8 @@ export async function PATCH(request: Request, context: RouteContext) {
       data: hasilBody.data,
     });
 
+    catatKejadian("data_diubah", { userId: sesi.user.id, aksi: "ubah-kas", kasId: kas.id, rute: "PATCH /api/v1/kas/[id]" });
+
     return Response.json({
       data: {
         ...kas,
@@ -177,6 +179,8 @@ export async function DELETE(_request: Request, context: RouteContext) {
     await prisma.kas.delete({
       where: { id: hasilId.data, ...cakupanKas(sesi.user) },
     });
+
+    catatKejadian("data_diubah", { userId: sesi.user.id, aksi: "hapus-kas", kasId: hasilId.data, rute: "DELETE /api/v1/kas/[id]" });
 
     return new Response(null, { status: 204 });
   } catch (error) {

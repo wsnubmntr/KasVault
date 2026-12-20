@@ -1,9 +1,10 @@
 
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import FormField from "../components/FormField";
 import { tambahTransaksiAction } from "./actions";
+import KonversiKurs from "./KonversiKurs";
 
 type KasPilihan = {
   id: number;
@@ -20,6 +21,7 @@ export default function TransaksiForm({
     {}
   );
 
+  const inputJumlah = useRef<HTMLInputElement>(null);
   const galat = status.galat;
 
   return (
@@ -89,6 +91,7 @@ export default function TransaksiForm({
           <FormField label="Jumlah (Rp)" htmlFor="amount">
             <>
               <input
+                ref={inputJumlah}
                 id="amount"
                 name="amount"
                 type="number"
@@ -164,6 +167,14 @@ export default function TransaksiForm({
             {status.pesan}
           </p>
         )}
+
+        <KonversiKurs
+          saatHasil={(rupiah) => {
+            if (inputJumlah.current) {
+              inputJumlah.current.value = String(rupiah);
+            }
+          }}
+        />
 
         <button
           type="submit"

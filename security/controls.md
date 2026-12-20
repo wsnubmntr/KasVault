@@ -2,6 +2,8 @@
 
 > **Catatan (Modul 10):** dokumen ini merekam kondisi sebelum Modul 10. Peran Bendahara/Anggota, sesi di memori, dan `src/lib/akses.ts` sudah diganti. Kondisi terbaru ada di [docs/keamanan.md](../docs/keamanan.md).
 
+> **Catatan (Tugas 3):** HTTPS, log terpusat, cadangan dan pemulihan, serta pemindaian rahasia sudah diterapkan dan diuji. Buktinya ada di [docs/siber/LAPORAN.md](../docs/siber/LAPORAN.md).
+
 ## 1. Pendahuluan
 
 Dokumen Security Controls Plan ini menjelaskan kontrol keamanan yang dirancang dan diterapkan pada aplikasi KasVault. KasVault merupakan aplikasi pengelolaan keuangan kas kelas yang digunakan untuk mencatat pemasukan, pengeluaran, serta memantau kondisi keuangan kelas.

@@ -1,0 +1,6 @@
+masuk 200
+{"data":{"dari":"USD","ke":"IDR","kurs":18420,"tanggal":"2026-12-18"}}
+200 application/json
+masuk 200
+{"type":"about:blank","title":"Layanan kurs tidak tersedia","status":503,"detail":"Kurs belum dapat diambil. Isi jumlah dalam rupiah secara manual."}
+503 application/problem+json

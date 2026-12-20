@@ -24,6 +24,9 @@ Dokumen ini menjelaskan autentikasi, otorisasi, dan mitigasi risiko sejak Modul 
 | `transaksi:hapus` | Tidak (pesan masuk) | Tidak (pesan ditolak) | Ya |
 | `tujuan:buat` (simulasi, hanya tampilan) | Dialihkan ke `/masuk` | Tidak | Ya |
 | `pengguna:lihat` | Tidak (401) | Tidak (403) | Ya |
+| Unduh laporan bertanda tangan (Kas yang diikuti) | Tidak (401) | Ya | Ya |
+| Verifikasi laporan, lihat kurs | Tidak (401) | Ya | Ya |
+| Kunci publik, cuaca | Ya | Ya | Ya |
 
 Izin atau peran yang tidak tercantum selalu ditolak (*deny by default*).
 
@@ -56,12 +59,13 @@ Semua bukti diambil pada Modul 11 di localhost dengan akun rekaan. Berkasnya ada
 | A07 | Kata sandi ditebak lewat endpoint Better Auth | `rateLimit`: 5 per 60 detik per alamat IP | [a07-sebelum.txt](bukti/a07-sebelum.txt) (8 kali 401) | [a07-sesudah.txt](bukti/a07-sesudah.txt) (5 kali 401, 3 kali 429) |
 | A07 | Kata sandi ditebak lewat formulir `/masuk` | [batas-login.ts](../src/lib/batas-login.ts): 5 per 60 detik per akun | [a07-formulir-sebelum.txt](bukti/a07-formulir-sebelum.txt) | [a07-formulir-sesudah.txt](bukti/a07-formulir-sesudah.txt) |
 | A09 | Akses ditolak tidak tercatat, login gagal tercatat tanpa konteks | [log-keamanan.ts](../src/lib/log-keamanan.ts), satu baris JSON per kejadian | [a09-sebelum.txt](bukti/a09-sebelum.txt) | [a09-sesudah.txt](bukti/a09-sesudah.txt) |
+| A04 | Laporan Kas diubah setelah diunduh; cadangan basis data dicuri | Tanda tangan Ed25519 dan cadangan terenkripsi, lihat [kriptografi](kriptografi/ALUR-KUNCI-PUBLIK.md) | Fitur belum ada sebelum Tugas 3 | [PENGUJIAN.md](kriptografi/PENGUJIAN.md#pengujian-kunci-publik-tugas-3) |
 
 Kode A01 dan A05 sudah aman sebelum Modul 11. Bukti sebelum diambil dari versi rentan sementara yang tidak pernah di-commit.
 
 ## Log keamanan
 
-Dicatat: jenis kejadian, waktu ISO 8601, ID pengguna, ID objek bila sudah diketahui, rute, dan email yang disamarkan. Tidak dicatat: kata sandi, cookie, token sesi, isi formulir, dan email lengkap.
+Dicatat: jenis kejadian, waktu ISO 8601, ID pengguna, ID objek bila sudah diketahui, rute, alamat IP saat login, dan email yang disamarkan. Login berhasil, perubahan data, dan penerbitan laporan juga dicatat sejak Tugas 3. Tidak dicatat: kata sandi, cookie, token sesi, isi formulir, dan email lengkap.
 
 ## Batasan yang diketahui
 
@@ -69,8 +73,9 @@ Dicatat: jenis kejadian, waktu ISO 8601, ID pengguna, ID objek bila sudah diketa
 - **CSP:** masih memakai `'unsafe-inline'`, sehingga belum memblokir *inline event handler*. CSP berbasis nonce belum dipasang.
 - **Batas login:** hitungan disimpan di memori, sehingga hilang saat server dimulai ulang dan tidak dibagi antarserver.
 - **Penguncian akun:** orang lain dapat membuat login suatu akun tertahan paling lama 60 detik dengan sengaja salah menebak.
-- **HTTPS:** `Strict-Transport-Security` belum dipasang karena produk belum diakses lewat HTTPS.
-- **Log:** hanya ditulis ke konsol server; belum ada penyimpanan atau peringatan otomatis.
+- **HTTPS:** hanya tersedia pada lingkungan `deploy/`, dengan sertifikat CA lokal. `npm run dev` tetap HTTP.
+- **Log:** penyimpanan terpusat dan peringatan otomatis hanya ada pada lingkungan `deploy/`, lihat [DETEKSI.md](siber/DETEKSI.md).
+- **Layanan kurs:** KasVault mempercayai kurs dari Frankfurter. Angkanya hanya mengisi formulir dan tetap diperiksa pengguna sebelum disimpan.
 
 - `src/proxy.ts` hanya pengalihan optimistik; cookie palsu dapat melewatinya dan ditolak oleh DAL.
 - Email tidak diverifikasi saat pendaftaran.

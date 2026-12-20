@@ -65,6 +65,8 @@ export async function tambahKasAction(
     };
   }
 
+  catatKejadian("data_diubah", { userId: sesi.user.id, aksi: "buat-kas", kasNama: hasil.data.nama, rute: "tambahKasAction" });
+
   revalidatePath("/kas");
   revalidatePath("/");
   redirect("/kas");
@@ -148,6 +150,8 @@ export async function ubahKasAction(
     };
   }
 
+  catatKejadian("data_diubah", { userId: sesi.user.id, aksi: "ubah-kas", kasId: id, rute: "ubahKasAction" });
+
   revalidatePath("/kas");
   revalidatePath("/");
   redirect("/kas");
@@ -211,6 +215,8 @@ export async function hapusKasAction(
     };
   }
 
+  catatKejadian("data_diubah", { userId: sesi.user.id, aksi: "hapus-kas", kasId: id, rute: "hapusKasAction" });
+
   revalidatePath("/kas");
   revalidatePath("/");
   redirect("/kas");
@@ -270,6 +276,8 @@ export async function tambahAnggotaKasAction(
     return { pesan: "Anggota gagal ditambahkan. Silakan coba lagi.", nilai };
   }
 
+  catatKejadian("data_diubah", { userId: sesi.user.id, aksi: "tambah-anggota", kasId, rute: "tambahAnggotaKasAction" });
+
   revalidatePath("/kas");
   return {};
 }
@@ -310,6 +318,8 @@ export async function hapusAnggotaKasAction(
 
     return { pesan: "Anggota gagal dihapus. Silakan coba lagi." };
   }
+
+  catatKejadian("data_diubah", { userId: sesi.user.id, aksi: "keluarkan-anggota", kasId, anggotaId: userId, rute: "hapusAnggotaKasAction" });
 
   revalidatePath("/kas");
   return {};

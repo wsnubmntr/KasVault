@@ -1,0 +1,178 @@
+# Lingkungan aman KasVault. Jalankan lewat: npx tsx deploy/kelola.ts naik
+name: kasvault-aman
+
+x-pengaman: &pengaman
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-log: &log
+  driver: syslog
+  options:
+    syslog-address: "tcp://127.0.0.1:5514"
+    syslog-format: rfc5424micro
+    tag: "{{.Name}}"
+
+services:
+  # Satu-satunya pintu masuk. Nginx memakai jaringan milik gerbang,
+  # sehingga semua lalu lintasnya melewati firewall.
+  gerbang:
+    container_name: kv-gerbang
+    <<: *pengaman
+    build: ./alat
+    image: kasvault-alat
+    init: true
+    command: ["sh", "-c", "nft -f /etc/firewall.nft && exec sleep infinity"]
+    cap_add: [NET_ADMIN]
+    volumes:
+      - ./alat/firewall.nft:/etc/firewall.nft:ro
+    ports:
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    networks: [tepi, aplikasi]
+    healthcheck:
+      test: ["CMD", "nft", "list", "chain", "inet", "kasvault", "masuk"]
+      interval: 5s
+
+  nginx:
+    container_name: kv-nginx
+    <<: *pengaman
+    image: nginx:1.31-alpine
+    network_mode: "service:gerbang"
+    cap_add: [CHOWN, NET_BIND_SERVICE, SETUID, SETGID]
+    tmpfs: ["/tmp"]
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${KASVAULT_RAHASIA}/tls:/etc/nginx/tls:ro
+    logging: *log
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 5s
+    depends_on:
+      gerbang: { condition: service_healthy }
+      aplikasi: { condition: service_healthy }
+
+  aplikasi:
+    container_name: kv-aplikasi
+    <<: *pengaman
+    build: ..
+    image: kasvault-app:0.3
+    env_file: ["${KASVAULT_RAHASIA}/aplikasi.env"]
+    environment:
+      KUNCI_DIR: /kunci
+    volumes:
+      - ${KASVAULT_RAHASIA}/kunci:/kunci:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+      - /app/.next/cache:rw,noexec,nosuid,size=64m,uid=1001,gid=1001
+    pids_limit: 100
+    mem_limit: 512m
+    # "internet" hanya untuk permintaan keluar ke layanan kurs dan cuaca.
+    networks: [aplikasi, data, internet]
+    logging: *log
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/masuk"]
+      interval: 5s
+      start_period: 20s
+    depends_on:
+      log: { condition: service_healthy }
+      migrasi: { condition: service_completed_successfully }
+
+  migrasi:
+    container_name: kv-migrasi
+    build:
+      context: ..
+      target: builder
+    image: kasvault-migrasi:0.3
+    command: ["npx", "prisma", "migrate", "deploy"]
+    env_file: ["${KASVAULT_RAHASIA}/migrasi.env"]
+    networks: [data]
+    depends_on:
+      basisdata: { condition: service_healthy }
+
+  basisdata:
+    container_name: kv-basisdata
+    restart: unless-stopped
+    image: postgres:18
+    security_opt: ["no-new-privileges:true"]
+    command: ["postgres", "-c", "log_connections=on", "-c", "log_timezone=UTC"]
+    env_file: ["${KASVAULT_RAHASIA}/basisdata.env"]
+    volumes:
+      - basisdata:/var/lib/postgresql
+      - ./basisdata:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    logging: *log
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kasvault_owner", "-d", "kasvault"]
+      interval: 5s
+    depends_on:
+      log: { condition: service_healthy }
+
+  # Log terpusat. Port hanya dibuka di loopback untuk pengirim log Docker.
+  log:
+    container_name: kv-log
+    <<: *pengaman
+    build: ./log
+    image: kasvault-log
+    tmpfs: ["/tmp"]
+    volumes:
+      - log:/log
+    ports:
+      - "127.0.0.1:5514:5514"
+    networks: [catatan]
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "5514"]
+      interval: 3s
+
+  deteksi:
+    container_name: kv-deteksi
+    <<: *pengaman
+    image: node:22-alpine
+    init: true
+    user: "0"
+    command: ["node", "/deteksi/deteksi.mjs", "/log/kasvault.jsonl", "--ikuti", "/peringatan/peringatan.jsonl"]
+    volumes:
+      - ./deteksi:/deteksi:ro
+      - log:/log:ro
+      - peringatan:/peringatan
+    network_mode: none
+    depends_on:
+      log: { condition: service_healthy }
+
+  # Klien uji, hanya menyala dengan profil "uji".
+  penyerang:
+    container_name: kv-penyerang
+    <<: *pengaman
+    image: kasvault-alat
+    profiles: [uji]
+    init: true
+    command: ["sleep", "infinity"]
+    cap_add: [NET_RAW]
+    tmpfs: ["/tmp"]
+    volumes: &ca
+      - ${KASVAULT_RAHASIA}/tls/ca.crt:/ca.crt:ro
+    networks: [tepi]
+
+  warga:
+    container_name: kv-warga
+    <<: *pengaman
+    image: kasvault-alat
+    profiles: [uji]
+    init: true
+    command: ["sleep", "infinity"]
+    tmpfs: ["/tmp"]
+    volumes: *ca
+    networks: [tepi]
+
+networks:
+  tepi:
+  aplikasi: { internal: true }
+  data: { internal: true }
+  catatan:
+  internet:
+
+volumes:
+  basisdata:
+  log:
+  peringatan:

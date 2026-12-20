@@ -142,6 +142,7 @@ async function DaftarKas({ pengguna }: { pengguna: PenggunaAplikasi }) {
                 <th className="px-4 py-3 font-semibold">Periode</th>
                 <th className="px-4 py-3 font-semibold">Saldo Awal</th>
                 <th className="px-4 py-3 font-semibold">Jumlah Transaksi</th>
+                <th className="px-4 py-3 font-semibold">Laporan</th>
                 {adaAksi && (
                   <th className="px-4 py-3 font-semibold">Aksi</th>
                 )}
@@ -168,6 +169,17 @@ async function DaftarKas({ pengguna }: { pengguna: PenggunaAplikasi }) {
 
                   <td className="px-4 py-4 text-slate-600">
                     {kas._count.transaksi} transaksi
+                  </td>
+
+                  <td className="px-4 py-4">
+                    <a
+                      href={`/api/v1/kas/${kas.id}/laporan`}
+                      download
+                      aria-label={`Unduh laporan bertanda tangan ${kas.nama}`}
+                      className="font-semibold text-emerald-700 underline hover:text-emerald-900"
+                    >
+                      Unduh
+                    </a>
                   </td>
 
                   {adaAksi && (
