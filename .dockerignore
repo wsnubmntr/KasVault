@@ -19,3 +19,11 @@ e2e
 playwright.config.ts
 prisma/seed-uji.ts
 scripts/db-uji.ts
+.github
+Dockerfile
+compose.yaml
+docker-compose.yml
+coverage
+playwright
+playwright-report
+test-results

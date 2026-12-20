@@ -68,7 +68,7 @@ services:
       - ${KASVAULT_RAHASIA}/kunci:/kunci:ro
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
-      - /app/.next/cache:rw,noexec,nosuid,size=64m,uid=1001,gid=1001
+      - /app/.next/cache:rw,noexec,nosuid,size=64m,uid=1000,gid=1000
     pids_limit: 100
     mem_limit: 512m
     networks: [aplikasi, data]

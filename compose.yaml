@@ -1,0 +1,43 @@
+# KasVault dan PostgreSQL 18 di laptop: docker compose up --build -d
+# Lingkungan aman untuk keamanan siber ada di deploy/compose.yml.
+name: kasvault-lokal
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      POSTGRES_DB: produk
+    volumes:
+      - pgdata:/var/lib/postgresql # PostgreSQL 18: bukan .../data
+    healthcheck:
+      # -h: siap hanya setelah server menerima koneksi jaringan.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    build: { context: ., target: builder }
+    command: npx prisma migrate deploy
+    environment:
+      DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD}@db:5432/produk
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    build: { context: ., target: runner }
+    env_file: .env.docker
+    environment:
+      DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD}@db:5432/produk
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+
+volumes:
+  pgdata:

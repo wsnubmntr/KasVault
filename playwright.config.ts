@@ -28,7 +28,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npx next start -p ${PORT}`,
+    // Di CI, build adalah langkah tersendiri sebelum Playwright.
+    command: `${process.env.CI ? "" : "npm run build && "}npx next start -p ${PORT}`,
     url: `${baseURL}/masuk`,
     env: { BETTER_AUTH_URL: baseURL },
     reuseExistingServer: false, // server lain bisa memakai basis data lain
