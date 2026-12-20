@@ -21,7 +21,7 @@ export async function GET() {
 
     return Response.json(
       { status: "gagal", komponen: "database" },
-      { status: 503, headers }
+      { status: 500, headers }
     );
   }
 }
