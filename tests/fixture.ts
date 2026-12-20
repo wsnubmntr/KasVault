@@ -8,6 +8,7 @@ export async function bersihkanDb() {
 
   await prisma.transaksi.deleteMany();
   await prisma.kas.deleteMany(); // KasAnggota ikut terhapus
+  await prisma.rateLimit.deleteMany();
   await prisma.user.deleteMany(); // Session dan Account ikut terhapus
 }
 

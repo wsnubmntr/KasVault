@@ -11,7 +11,7 @@ vi.mock("../../lib/prisma", () => ({
 }));
 
 import { ambilSesi } from "@/lib/dal";
-import { rotasiKunci } from "@/lib/kripto/gudang-kunci";
+import { buatBundel, rotasiKunci } from "@/lib/kripto/gudang-kunci";
 import { Prisma } from "../../generated/prisma/client";
 import { prisma } from "../../lib/prisma";
 import { GET as ambilLaporan } from "../../src/app/api/v1/kas/[id]/laporan/route";
@@ -53,6 +53,7 @@ const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   direktori = mkdtempSync(join(tmpdir(), "kasvault-laporan-"));
   rotasiKunci({ direktori, sandi });
+  vi.stubEnv("KUNCI_BUNDEL", "");
   vi.stubEnv("KUNCI_DIR", direktori);
   vi.stubEnv("KUNCI_SANDI", sandi);
   vi.stubGlobal("fetch", fetchMock);
@@ -140,6 +141,30 @@ describe("alur laporan bertanda tangan", () => {
       "application/problem+json"
     );
     expect(await response.text()).not.toContain(direktori);
+  });
+
+  it("KUNCI_BUNDEL bekerja tanpa folder kunci dan privatnya terenkripsi", async () => {
+    const bundel = buatBundel(direktori);
+    vi.stubEnv("KUNCI_BUNDEL", bundel);
+    vi.stubEnv("KUNCI_DIR", "");
+
+    const dokumen = await (await unduh()).json();
+    expect((await (await periksa(dokumen)).json()).data.sah).toBe(true);
+    expect(Buffer.from(bundel, "base64").toString()).toContain(
+      "BEGIN ENCRYPTED PRIVATE KEY"
+    );
+
+    const publik = await (await ambilKunciPublik()).text();
+    expect(publik).not.toContain("PRIVATE");
+  });
+
+  it("KUNCI_BUNDEL yang rusak atau sandinya salah menghasilkan 503", async () => {
+    vi.stubEnv("KUNCI_BUNDEL", "bukan-bundel");
+    expect((await unduh()).status).toBe(503);
+
+    vi.stubEnv("KUNCI_BUNDEL", buatBundel(direktori));
+    vi.stubEnv("KUNCI_SANDI", "sandi-yang-salah-sekali");
+    expect((await unduh()).status).toBe(503);
   });
 
   it("dokumen yang tidak lengkap menghasilkan 422", async () => {

@@ -60,6 +60,7 @@ export const auth = betterAuth({
   // Batas per alamat IP, hanya untuk permintaan ke endpoint /api/auth.
   rateLimit: {
     enabled: true, // bawaan hanya aktif di produksi
+    storage: "database", // memori tidak dipakai bersama antar-instance
     window: 60,
     max: 100,
     customRules: {
@@ -73,7 +74,7 @@ export const auth = betterAuth({
 
       const email = String(ctx.body?.email ?? "");
 
-      if (!bolehMencobaLogin(email)) {
+      if (!(await bolehMencobaLogin(email))) {
         catatKejadian("login_dibatasi", {
           email: samarkanEmail(email),
           ip: alamatKlien(ctx.headers),
@@ -97,7 +98,7 @@ export const auth = betterAuth({
           rute: ctx.path,
         });
       } else {
-        hapusHitunganLogin(email);
+        await hapusHitunganLogin(email);
         catatKejadian("login_berhasil", {
           email: samarkanEmail(email),
           ip: alamatKlien(ctx.headers),

@@ -1,41 +1,36 @@
+import { createHash, randomUUID } from "node:crypto";
+
+import { prisma } from "../../lib/prisma";
+
 // Batas percobaan login per akun. Melengkapi rateLimit Better Auth, yang hanya
 // berlaku untuk endpoint /api/auth dan tidak untuk auth.api pada Server Action.
-// Disimpan di memori: hitungan hilang saat server dimulai ulang.
+// Disimpan di tabel RateLimit milik Better Auth, sehingga semua instance server
+// memakai hitungan yang sama dan baris lamanya ikut dibersihkan.
 export const MAKS_PERCOBAAN = 5;
 export const JENDELA_MS = 60_000;
 
-const MAKS_ENTRI = 10_000;
+// Email tidak disimpan apa adanya, karena bisa saja bukan milik pengguna.
+const kunci = (email: string) =>
+  `akun:${createHash("sha256").update(email.trim().toLowerCase()).digest("hex")}`;
 
-type Hitungan = Map<string, { jumlah: number; berakhir: number }>;
+// Percobaan dihitung sebelum kata sandi diperiksa dan dalam satu perintah SQL,
+// agar permintaan serentak tidak lolos bersama-sama. Mengembalikan false bila
+// batas terlampaui. lastRequest berisi awal jendela waktu.
+export async function bolehMencobaLogin(email: string, sekarang = Date.now()) {
+  const batasLama = sekarang - JENDELA_MS;
+  const [{ count }] = await prisma.$queryRaw<{ count: number }[]>`
+    INSERT INTO "RateLimit" ("id", "key", "count", "lastRequest")
+    VALUES (${randomUUID()}, ${kunci(email)}, 1, ${sekarang}::bigint)
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE WHEN "RateLimit"."lastRequest" <= ${batasLama}::bigint
+        THEN 1 ELSE "RateLimit"."count" + 1 END,
+      "lastRequest" = CASE WHEN "RateLimit"."lastRequest" <= ${batasLama}::bigint
+        THEN ${sekarang}::bigint ELSE "RateLimit"."lastRequest" END
+    RETURNING "count"`;
 
-// Next.js dapat memuat modul ini terpisah untuk Route Handler dan Server Action.
-// globalThis membuat keduanya memakai hitungan yang sama.
-const simpanan = globalThis as unknown as { hitunganLogin?: Hitungan };
-const percobaan: Hitungan = (simpanan.hitunganLogin ??= new Map());
-
-const kunci = (email: string) => email.trim().toLowerCase();
-
-// Percobaan dihitung sebelum kata sandi diperiksa, agar permintaan serentak
-// tidak lolos bersama-sama. Mengembalikan false bila batas terlampaui.
-export function bolehMencobaLogin(email: string, sekarang = Date.now()) {
-  const id = kunci(email);
-  const catatan = percobaan.get(id);
-
-  if (catatan && catatan.berakhir > sekarang) {
-    catatan.jumlah += 1;
-    return catatan.jumlah <= MAKS_PERCOBAAN;
-  }
-
-  if (percobaan.size >= MAKS_ENTRI) {
-    for (const [lama, { berakhir }] of percobaan) {
-      if (berakhir <= sekarang) percobaan.delete(lama);
-    }
-  }
-
-  percobaan.set(id, { jumlah: 1, berakhir: sekarang + JENDELA_MS });
-  return true;
+  return count <= MAKS_PERCOBAAN;
 }
 
-export function hapusHitunganLogin(email: string) {
-  percobaan.delete(kunci(email));
+export async function hapusHitunganLogin(email: string) {
+  await prisma.rateLimit.deleteMany({ where: { key: kunci(email) } });
 }

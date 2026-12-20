@@ -3,19 +3,20 @@
 Nama/NIM : Wisnu Bimantoro / 105224045
 Repositori : https://github.com/wsnubmntr/KasVault
 Branch : `praktikum/modul-13`
-URL produksi (HTTPS) : **belum diisi, menunggu deployment**
-Tautan run CI terakhir : **belum diisi, menunggu push**
+URL produksi (HTTPS) : https://kas-vault-seven.vercel.app
+Tautan run CI terakhir : https://github.com/wsnubmntr/KasVault/actions/runs/50635059730
 
 ## 1. Konfigurasi dan Secrets
 
 | Nama | Kegunaan | Rahasia | Lokal | CI | Produksi |
 |---|---|---|---|---|---|
-| `DATABASE_URL` | Koneksi PostgreSQL | Ya | `.env`; uji `.env.test` | Ditulis di `ci.yml`, sekali pakai | Pengaturan Render (*pooled* Neon) |
+| `DATABASE_URL` | Koneksi PostgreSQL | Ya | `.env`; uji `.env.test` | Ditulis di `ci.yml`, sekali pakai | Pengaturan Vercel (*pooled* Neon) |
 | `DATABASE_URL_UNPOOLED` | Koneksi langsung untuk migrasi | Ya | Tidak dipakai | Environment secret `production`, hanya job migrasi | Tidak dipasang di aplikasi |
-| `BETTER_AUTH_SECRET` | Menandatangani cookie sesi | Ya | `.env`, `.env.docker` | Secret `AUTH_SECRET_CI` | Pengaturan Render, nilai baru |
-| `BETTER_AUTH_URL` | Alamat dasar autentikasi | Tidak | `http://localhost:3000` | `http://localhost:3100` | Domain HTTPS Render |
-| `KUNCI_DIR` | Folder kunci tanda tangan laporan | Isinya rahasia | Folder di luar repositori | Tidak dipakai | `/etc/secrets` (Secret Files Render) |
-| `KUNCI_SANDI` | Membuka kunci privat | Ya | `.env` | Tidak dipakai | Pengaturan Render, nilai baru |
+| `BETTER_AUTH_SECRET` | Menandatangani cookie sesi | Ya | `.env`, `.env.docker` | Secret `AUTH_SECRET_CI` | Pengaturan Vercel, nilai baru |
+| `BETTER_AUTH_URL` | Alamat dasar autentikasi | Tidak | `http://localhost:3000` | `http://localhost:3100` | `https://kas-vault-seven.vercel.app` |
+| `KUNCI_DIR` | Folder kunci tanda tangan laporan | Isinya rahasia | Folder di luar repositori | Tidak dipakai | Tidak dipakai |
+| `KUNCI_BUNDEL` | Daftar kunci dan kunci privat aktif yang terenkripsi, pengganti `KUNCI_DIR` | Ya | Tidak dipakai | Tidak dipakai | Pengaturan Vercel |
+| `KUNCI_SANDI` | Membuka kunci privat | Ya | `.env` | Tidak dipakai | Pengaturan Vercel, nilai baru |
 | `SANDI_UJI` | Kata sandi akun sintetis | Ya | `.env.test` | Secret `SANDI_UJI` | Tidak dipasang |
 | `POSTGRES_PASSWORD` | PostgreSQL pada compose | Ya | `.env` | Ditulis di `ci.yml`, sekali pakai | Tidak dipakai |
 
@@ -95,7 +96,7 @@ Applying migration `20261218122441_auth_dan_keanggotaan_kas`
 All migrations have been successfully applied.
 ```
 
-Keluaran di produksi: **belum diisi, menunggu deployment**.
+Di produksi, `prisma migrate deploy` dijalankan ke Neon oleh [job `migrasi-produksi`](https://github.com/wsnubmntr/KasVault/actions/runs/50635059730/job/156243049998) dan berhasil. Job ini memakai environment `production` yang hanya dapat dipakai branch `main`.
 
 | Perintah | Di produksi | Alasan |
 |---|---|---|
@@ -129,8 +130,9 @@ Pengamanan workflow:
 |---|---|
 | Run hijau | [50632741335](https://github.com/wsnubmntr/KasVault/actions/runs/50632741335), commit `8aa67c7` |
 | Run merah yang disengaja | [50632998592](https://github.com/wsnubmntr/KasVault/actions/runs/50632998592), commit `0a83a2a`: status 503 pada `/api/health` diubah menjadi 500, sehingga unit test gagal |
-| Run hijau setelah perbaikan | **belum diisi** |
-| Aturan status check wajib pada `main` | **belum diisi** |
+| Run hijau setelah perbaikan | [50633207985](https://github.com/wsnubmntr/KasVault/actions/runs/50633207985), commit `5a0ee51` |
+| Run `main` dengan migrasi produksi | [50635059730](https://github.com/wsnubmntr/KasVault/actions/runs/50635059730), job `uji` dan `migrasi-produksi` lulus |
+| Aturan status check wajib pada `main` | Ruleset `lindungi-main`: wajib lewat pull request dan status check `uji` harus lulus |
 
 Sebelum push, perintah yang sama dijalankan di container Linux `node:24` yang bersih dengan PostgreSQL 18. Semua langkah lulus:
 
@@ -146,18 +148,40 @@ Sebelum push, perintah yang sama dijalankan di container Linux `node:24` yang be
 | Unduh peramban | 107 detik |
 | End-to-end | 25 detik |
 
-Di laptop, `npm run uji:semua` juga lulus: 176 uji Vitest dan 20 uji Playwright.
+Di laptop, `npm run uji:semua` juga lulus: 176 uji Vitest dan 20 uji Playwright. Setelah penyesuaian untuk Vercel (bagian 5), jumlahnya menjadi 180 dan 20, semuanya lulus.
 
 ## 5. Deployment dan Uji Asap
 
 | Bagian | Pilihan | Alasan |
 |---|---|---|
-| Aplikasi | Render Free, dari Dockerfile | Satu proses yang terus berjalan, sehingga batas percobaan login di memori tetap bekerja. Secret Files dapat menyimpan kunci tanda tangan laporan |
-| Basis data | Neon Free | PostgreSQL gratis Render kedaluwarsa setelah 30 hari |
+| Aplikasi | Vercel Hobby, region Singapore | Gratis tanpa kartu pembayaran dan langsung mendukung Next.js |
+| Basis data | Neon Free, region Singapore | PostgreSQL 18 gratis, dengan koneksi *pooled* untuk aplikasi dan koneksi langsung untuk migrasi |
 
-**Kuota yang diawasi:** 100 CU-jam Neon per bulan. Health check Render memeriksa basis data setiap beberapa detik, sehingga Neon tidak tidur selama aplikasi menyala. Karena itu aplikasi dibiarkan tidur saat tidak dipakai, dan tidak dipasang layanan ping.
+Rencana awal adalah Render yang menjalankan Dockerfile. Rencana itu diganti karena Render meminta kartu pembayaran (bagian 6). Dockerfile tetap dipakai untuk menjalankan KasVault di laptop, sedangkan Vercel membangun langsung dari kode sumber.
 
-Uji asap dijalankan dengan `bash scripts/uji-asap.sh <URL>`, yang hanya membaca data. Hasil dan tangkapan layar cookie `Secure`: **belum diisi, menunggu deployment**.
+**Penyesuaian untuk Vercel**
+
+- [vercel.json](../../vercel.json) mengatur perintah build dan region, serta hanya men-deploy branch `main`. Pull request tidak membuat pratinjau, sehingga tidak dapat menyentuh basis data produksi.
+- [batas-login.ts](../../src/lib/batas-login.ts) menyimpan hitungan di PostgreSQL dengan satu perintah SQL. Dari 20 percobaan serentak, tepat 5 yang diloloskan.
+- [gudang-kunci.ts](../../src/lib/kripto/gudang-kunci.ts) dapat membaca kunci dari `KUNCI_BUNDEL`. Kunci privat di dalamnya tetap terenkripsi dengan `KUNCI_SANDI`.
+
+**Kuota yang diawasi:** 4 jam Active CPU Vercel dan 100 CU-jam Neon per bulan. Vercel tidak memanggil health check terus-menerus, sehingga Neon dapat tidur saat aplikasi tidak dipakai.
+
+**Batasan:** Vercel mulai men-deploy saat `main` berubah, bersamaan dengan CI. Aplikasi baru dapat aktif beberapa menit sebelum migrasinya selesai, sehingga migrasi sebaiknya tetap cocok dengan versi aplikasi sebelumnya.
+
+**Uji asap** dijalankan dengan `bash scripts/uji-asap.sh https://kas-vault-seven.vercel.app`:
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `/api/health` | 200, `"status":"ok"` |
+| HTTP ke HTTPS | 308, dialihkan |
+| Halaman `/masuk` lewat HTTPS | 200 |
+| Header HSTS dan CSP | Ada |
+| `/api/v1/kas` tanpa sesi | 401 |
+| Cookie sesi | `__Secure-` dengan `HttpOnly`, `Secure`, dan `SameSite=Lax` |
+| Permintaan autentikasi dari situs lain | 403 |
+
+Bukti: [m13-uji-asap.txt](../bukti/m13-uji-asap.txt). Tangkapan layar cookie di peramban: **belum diisi**.
 
 ## 6. Kendala dan Penyelesaian
 
@@ -167,6 +191,10 @@ Uji asap dijalankan dengan `bash scripts/uji-asap.sh <URL>`, yang hanya membaca 
 | `next start` memperingatkan mode standalone | Mode itu aktif di semua lingkungan | Diaktifkan hanya saat build Docker |
 | Header HSTS dapat terkirim dua kali di belakang Nginx | Next.js dan Nginx sama-sama mengirimkannya | Nginx di `deploy/` menyembunyikan header dari aplikasi |
 | `npm ci` gagal `ECONNRESET` pada simulasi pertama | Jaringan terputus saat mengunduh paket | Diulang dan lulus |
+| Render meminta kartu pembayaran walaupun memilih paket Free | Verifikasi akun Render | Pindah ke Vercel Hobby. Data kartu tidak dimasukkan |
+| Batas login di memori dan kunci laporan berupa berkas tidak cocok dengan Vercel | Vercel dapat menjalankan beberapa instance dan tidak menyediakan penyimpanan berkas rahasia | Hitungan dipindahkan ke tabel `RateLimit`, kunci dibaca dari `KUNCI_BUNDEL` |
+| Server berjalan di Amerika, sedangkan Neon di Singapore | Region bawaan Vercel adalah `iad1` | Region diubah ke `sin1` |
+| `kasvault.vercel.app` ternyata milik orang lain | Nama subdomain sudah terpakai | `BETTER_AUTH_URL` memakai domain yang tercantum di proyek |
 | Ada dua berkas compose di akar proyek | `docker-compose.yml` dari tugas sebelumnya masih ada | Docker otomatis memakai `compose.yaml`; peringatannya dapat diabaikan |
 
 ## 7. Catatan Pemanfaatan AI
@@ -174,6 +202,6 @@ Uji asap dijalankan dengan `bash scripts/uji-asap.sh <URL>`, yang hanya membaca 
 | Aspek | Keterangan |
 |---|---|
 | Alat | Claude Code (Claude Opus 5.5) |
-| Bagian yang dibantu | Penulisan Dockerfile, compose, workflow, health check, dan draf dokumen ini, serta menjalankan pengujiannya di laptop |
+| Bagian yang dibantu | Penulisan Dockerfile, compose, workflow, health check, penyesuaian kode untuk Vercel, dan draf dokumen ini, menjalankan pengujiannya di laptop, serta memandu pengaturan GitHub, Neon, dan Vercel |
 | Perintah utama | Mengerjakan praktikum sesuai Modul 13 pada KasVault |
-| Cara verifikasi | Container dijalankan dan basis datanya dihentikan untuk memeriksa 200 dan 503, workflow diperiksa dengan `actionlint`, dan `npm run uji:semua` |
+| Cara verifikasi | Uji asap ke situs produksi. Container dijalankan dan basis datanya dihentikan untuk memeriksa 200 dan 503, workflow diperiksa dengan `actionlint`, dan `npm run uji:semua` |

@@ -1,0 +1,22 @@
+$ bash scripts/uji-asap.sh https://kas-vault-seven.vercel.app
+Dijalankan 2026-12-20T14:37:20Z
+
+LULUS  Health check
+       {"status":"ok","waktu":"2026-12-20T14:37:24.180Z"} [200]
+LULUS  HTTP dialihkan ke HTTPS
+       HTTP/1.0 308 Permanent Redirect Location: https://kas-vault-seven.vercel.app/ 
+LULUS  HTTPS berhasil
+       HTTP/1.1 200 OK
+LULUS  Header HSTS
+       Strict-Transport-Security: max-age=31536000
+LULUS  Header CSP
+       Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+LULUS  API tanpa sesi ditolak
+       401
+
+$ curl -i -X POST https://kas-vault-seven.vercel.app/api/auth/sign-out (tanpa sesi asli)
+Origin situs sendiri : 200
+  Set-Cookie: __Secure-better-auth.session_token=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax
+Origin situs lain    : 403 {"message":"Invalid origin","code":"INVALID_ORIGIN"}
+
+Halaman terlindungi tanpa sesi: /kas dan /transaksi dialihkan (307) ke /masuk

@@ -117,7 +117,7 @@ Implementasi ini merupakan komponen kriptografi yang diuji secara terpisah. Kebe
 | Tahap | Aturan | Cara |
 |---|---|---|
 | Pembuatan | Dibuat oleh `node:crypto`; ID kunci adalah 16 digit pertama SHA-256 kunci publik | `npx tsx scripts/kunci.ts rotasi` |
-| Penyimpanan | Privat terenkripsi di `KUNCI_DIR`; di container dipasang hanya-baca | Lihat `deploy/compose.yml` |
+| Penyimpanan | Privat terenkripsi di `KUNCI_DIR`; di container dipasang hanya-baca. Di Vercel, kunci aktif yang tetap terenkripsi diisi lewat `KUNCI_BUNDEL` | Lihat `deploy/compose.yml` |
 | Pemakaian | Hanya kunci berstatus **aktif** yang menandatangani | `kunciAktif()` |
 | Rotasi | Setiap pergantian pengurus atau paling lama 12 bulan. Kunci lama menjadi **pensiun**; laporan lamanya tetap sah | `npx tsx scripts/kunci.ts rotasi` |
 | Pencabutan | Bila kunci diduga bocor. Semua laporan dari kunci itu ditolak dan perlu diterbitkan ulang | `npx tsx scripts/kunci.ts cabut <kid>` |

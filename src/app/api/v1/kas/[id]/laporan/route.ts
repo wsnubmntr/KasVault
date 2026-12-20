@@ -2,7 +2,7 @@ import { Prisma } from "../../../../../../../generated/prisma/client";
 import { prisma } from "../../../../../../../lib/prisma";
 import { bacaId, belumMasuk, problem } from "@/lib/api/problem";
 import { ambilSesi } from "@/lib/dal";
-import { kunciAktif, lokasiDariEnv } from "@/lib/kripto/gudang-kunci";
+import { kunciAktifAplikasi } from "@/lib/kripto/gudang-kunci";
 import { tandaTangani } from "@/lib/kripto/tanda-tangan";
 import { catatKejadian } from "@/lib/log-keamanan";
 import { cakupanKas } from "@/lib/otorisasi";
@@ -76,7 +76,7 @@ export async function GET(_request: Request, context: RouteContext) {
   let dokumen;
 
   try {
-    dokumen = tandaTangani(isi, kunciAktif(lokasiDariEnv()));
+    dokumen = tandaTangani(isi, kunciAktifAplikasi());
   } catch (error) {
     // Laporan tanpa tanda tangan tidak pernah dikirim.
     console.error(
