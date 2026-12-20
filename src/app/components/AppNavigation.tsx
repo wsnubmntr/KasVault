@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
-import type { Role } from "@/lib/sesi";
+import type { RoleAplikasi } from "@/lib/otorisasi";
+import TombolKeluar from "./TombolKeluar";
 
 const menu = [
   { label: "Dashboard", href: "/" },
@@ -44,16 +45,19 @@ function NavigationLinks() {
   );
 }
 
-export default function AppNavigation({ role }: { role: Role }) {
+export default function AppNavigation({ role }: { role: RoleAplikasi }) {
   return (
     <div className="mb-6">
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className="text-sm font-semibold text-slate-700">
           KasVault
         </span>
-        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-          {role === "BENDAHARA" ? "Bendahara" : "Anggota"}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            {role === "ADMIN" ? "Admin" : "Pengguna"}
+          </span>
+          <TombolKeluar className="rounded-lg px-3 py-1 text-xs font-semibold text-red-600 transition hover:bg-red-50" />
+        </div>
       </div>
 
       <nav

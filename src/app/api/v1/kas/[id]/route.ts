@@ -1,7 +1,15 @@
 import { Prisma } from "../../../../../../generated/prisma/client";
 import { prisma } from "../../../../../../lib/prisma";
-import { bacaId, bacaJson, problem } from "@/lib/api/problem";
+import {
+  aksesDitolak,
+  bacaId,
+  bacaJson,
+  belumMasuk,
+  problem,
+} from "@/lib/api/problem";
 import { skemaKasUbah } from "@/lib/skema";
+import { ambilSesi } from "@/lib/dal";
+import { boleh, cakupanKas } from "@/lib/otorisasi";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -32,6 +40,12 @@ function kasTidakDitemukan(): Response {
 }
 
 export async function GET(_request: Request, context: RouteContext) {
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return belumMasuk();
+  }
+
   const hasilId = await bacaId(context.params);
 
   if (!hasilId.success) {
@@ -39,8 +53,8 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   try {
-    const kas = await prisma.kas.findUnique({
-      where: { id: hasilId.data },
+    const kas = await prisma.kas.findFirst({
+      where: { id: hasilId.data, ...cakupanKas(sesi.user) },
     });
 
     if (!kas) {
@@ -71,6 +85,16 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return belumMasuk();
+  }
+
+  if (!boleh(sesi.user, "kas:ubah")) {
+    return aksesDitolak("Hanya ADMIN yang dapat mengubah Kas.");
+  }
+
   const hasilId = await bacaId(context.params);
 
   if (!hasilId.success) {
@@ -85,7 +109,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   try {
     const kas = await prisma.kas.update({
-      where: { id: hasilId.data },
+      where: { id: hasilId.data, ...cakupanKas(sesi.user) },
       data: hasilBody.data,
     });
 
@@ -121,6 +145,16 @@ export async function PATCH(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return belumMasuk();
+  }
+
+  if (!boleh(sesi.user, "kas:hapus")) {
+    return aksesDitolak("Hanya ADMIN yang dapat menghapus Kas.");
+  }
+
   const hasilId = await bacaId(context.params);
 
   if (!hasilId.success) {
@@ -129,7 +163,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
 
   try {
     await prisma.kas.delete({
-      where: { id: hasilId.data },
+      where: { id: hasilId.data, ...cakupanKas(sesi.user) },
     });
 
     return new Response(null, { status: 204 });

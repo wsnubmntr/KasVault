@@ -36,6 +36,22 @@ export function problem({
   );
 }
 
+export function belumMasuk(): Response {
+  return problem({
+    status: 401,
+    title: "Autentikasi diperlukan",
+    detail: "Silakan masuk terlebih dahulu.",
+  });
+}
+
+export function aksesDitolak(detail: string): Response {
+  return problem({
+    status: 403,
+    title: "Akses ditolak",
+    detail,
+  });
+}
+
 export function galatValidasi(
   error: z.ZodError,
   status = 422

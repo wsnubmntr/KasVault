@@ -141,3 +141,49 @@ export const skemaMasuk = z.object({
   email: z.email("Format email tidak valid."),
   kataSandi: z.string().min(8, "Kata sandi minimal 8 karakter."),
 });
+
+export const skemaKasIdTransaksi = z
+  .string()
+  .regex(/^[1-9]\d*$/, "Kas tujuan harus berupa angka bulat positif.")
+  .transform(Number)
+  .pipe(
+    z
+      .number()
+      .int()
+      .positive()
+      .safe()
+  );
+
+export const skemaAnggotaKas = z.object({
+  kasId: skemaId,
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Format email tidak valid.")),
+});
+
+export const skemaHapusAnggotaKas = z.object({
+  kasId: skemaId,
+  userId: z.string().min(1),
+});
+
+export const skemaRegistrasi = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Nama wajib diisi."),
+    email: z.email("Format email tidak valid."),
+    password: z
+      .string()
+      .min(8, "Kata sandi minimal 8 karakter.")
+      .max(128, "Kata sandi maksimal 128 karakter."),
+    confirmPassword: z.string(),
+  })
+  .refine((value) => value.confirmPassword === value.password, {
+    path: ["confirmPassword"],
+    message: "Konfirmasi kata sandi harus sama dengan kata sandi.",
+  });
+
+export type MasukanRegistrasi = z.infer<typeof skemaRegistrasi>;

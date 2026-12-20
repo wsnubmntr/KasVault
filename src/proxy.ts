@@ -1,10 +1,11 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { getSessionCookie } from "better-auth/cookies";
 
 export function proxy(request: NextRequest) {
-  console.log("[PROXY KASVAULT]", request.nextUrl.pathname, "Cookie sesi:", request.cookies.has("sesi"));
-
-  if (!request.cookies.has("sesi")) {
+  // Pemeriksaan optimistik: hanya keberadaan cookie, BUKAN keabsahan sesi.
+  // Pengamanan sebenarnya ada di DAL, Server Action, dan Route Handler.
+  if (!getSessionCookie(request)) {
     return NextResponse.redirect(new URL("/masuk", request.url));
   }
 
@@ -12,5 +13,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/transaksi"],
+  matcher: ["/", "/kas/:path*", "/transaksi/:path*", "/tujuan/:path*"],
 };

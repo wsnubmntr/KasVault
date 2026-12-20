@@ -1,5 +1,7 @@
 # Access Control Implementation & Testing — KasVault
 
+> **Catatan (Modul 10):** dokumen ini merekam kondisi sebelum Modul 10. Peran Bendahara/Anggota, sesi di memori, dan `src/lib/akses.ts` sudah diganti. Kondisi terbaru ada di [docs/keamanan.md](../docs/keamanan.md).
+
 ## 1. Tujuan
 
 Dokumen ini menjelaskan implementasi kontrol akses berbasis peran (*Role-Based Access Control/RBAC*) pada KasVault. Tujuannya adalah membatasi fungsi pengelolaan keuangan agar hanya dapat dijalankan oleh pengguna yang memiliki kewenangan.

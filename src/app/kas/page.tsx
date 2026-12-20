@@ -2,13 +2,19 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 
 import { prisma } from "../../../lib/prisma";
-import { wajibLogin } from "@/lib/akses";
+import { sesiWajib } from "@/lib/dal";
+import {
+  boleh,
+  cakupanKas,
+  type PenggunaAplikasi,
+} from "@/lib/otorisasi";
 
 import AppNavigation from "../components/AppNavigation";
 import PageHeader from "../components/PageHeader";
 import KasForm from "./KasForm";
 import EditKasForm from "./EditKasForm";
 import HapusKasButton from "./HapusKasButton";
+import AnggotaKas from "./AnggotaKas";
 
 function formatRupiah(amount: number) {
   return new Intl.NumberFormat("id-ID", {
@@ -37,13 +43,13 @@ export default function KasPage() {
 async function KasPageContent() {
   await connection();
 
-  const sesi = await wajibLogin();
-  const isBendahara = sesi.role === "BENDAHARA";
+  const sesi = await sesiWajib();
+  const bolehBuat = boleh(sesi.user, "kas:buat");
 
   return (
     <main className="min-h-screen bg-slate-50 p-4 text-slate-800 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-6xl">
-        <AppNavigation role={sesi.role} />
+        <AppNavigation role={sesi.user.role} />
 
         <div className="mb-8 mt-5">
           <p className="mb-3 text-sm text-slate-500">
@@ -56,15 +62,15 @@ async function KasPageContent() {
           />
 
           <p className="mt-2 text-sm text-slate-500">
-            Login sebagai: <span className="font-semibold">{sesi.role}</span>
+            Login sebagai: <span className="font-semibold">{sesi.user.role}</span>
           </p>
         </div>
 
-        {isBendahara && <KasForm />}
+        {bolehBuat && <KasForm />}
 
-        {!isBendahara && (
+        {!bolehBuat && (
           <p className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-            Anda masuk sebagai Anggota. Akses Anda hanya untuk melihat data kas.
+            Anda masuk sebagai Pengguna. Akses Anda hanya untuk melihat kas yang diikuti.
           </p>
         )}
 
@@ -78,19 +84,21 @@ async function KasPageContent() {
             </div>
           }
         >
-          <DaftarKas isBendahara={isBendahara} />
+          <DaftarKas pengguna={sesi.user} />
         </Suspense>
       </div>
     </main>
   );
 }
 
-async function DaftarKas({
-  isBendahara,
-}: {
-  isBendahara: boolean;
-}) {
+async function DaftarKas({ pengguna }: { pengguna: PenggunaAplikasi }) {
+  const bolehUbah = boleh(pengguna, "kas:ubah");
+  const bolehHapus = boleh(pengguna, "kas:hapus");
+  const bolehKelolaAnggota = boleh(pengguna, "kas:kelola-anggota");
+  const adaAksi = bolehUbah || bolehHapus || bolehKelolaAnggota;
+
   const dataKas = await prisma.kas.findMany({
+    where: cakupanKas(pengguna),
     orderBy: {
       id: "asc",
     },
@@ -99,6 +107,12 @@ async function DaftarKas({
         select: {
           transaksi: true,
         },
+      },
+      // Email anggota hanya diambil untuk peran yang boleh mengelolanya.
+      anggota: {
+        where: bolehKelolaAnggota ? {} : { userId: pengguna.id },
+        select: { user: { select: { id: true, name: true, email: true } } },
+        orderBy: { user: { email: "asc" } },
       },
     },
   });
@@ -128,7 +142,7 @@ async function DaftarKas({
                 <th className="px-4 py-3 font-semibold">Periode</th>
                 <th className="px-4 py-3 font-semibold">Saldo Awal</th>
                 <th className="px-4 py-3 font-semibold">Jumlah Transaksi</th>
-                {isBendahara && (
+                {adaAksi && (
                   <th className="px-4 py-3 font-semibold">Aksi</th>
                 )}
               </tr>
@@ -156,20 +170,32 @@ async function DaftarKas({
                     {kas._count.transaksi} transaksi
                   </td>
 
-                  {isBendahara && (
+                  {adaAksi && (
                     <td className="px-4 py-4">
                       <div className="flex flex-wrap items-start gap-2">
-                        <EditKasForm
-                          id={kas.id}
-                          nama={kas.nama}
-                          periode={kas.periode}
-                          saldoAwal={String(kas.saldoAwal)}
-                        />
+                        {bolehUbah && (
+                          <EditKasForm
+                            id={kas.id}
+                            nama={kas.nama}
+                            periode={kas.periode}
+                            saldoAwal={String(kas.saldoAwal)}
+                          />
+                        )}
 
-                        <HapusKasButton
-                          id={kas.id}
-                          nama={kas.nama}
-                        />
+                        {bolehKelolaAnggota && (
+                          <AnggotaKas
+                            kasId={kas.id}
+                            namaKas={kas.nama}
+                            anggota={kas.anggota.map(({ user }) => user)}
+                          />
+                        )}
+
+                        {bolehHapus && (
+                          <HapusKasButton
+                            id={kas.id}
+                            nama={kas.nama}
+                          />
+                        )}
                       </div>
                     </td>
                   )}

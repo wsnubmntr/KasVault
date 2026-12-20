@@ -1,9 +1,23 @@
 import { Prisma } from "../../../../../generated/prisma/client";
 import { prisma } from "../../../../../lib/prisma";
-import { bacaJson, galatValidasi, problem } from "@/lib/api/problem";
+import {
+  aksesDitolak,
+  bacaJson,
+  belumMasuk,
+  galatValidasi,
+  problem,
+} from "@/lib/api/problem";
 import { skemaKasBaru, skemaKueriKas } from "@/lib/skema";
+import { ambilSesi } from "@/lib/dal";
+import { boleh, cakupanKas } from "@/lib/otorisasi";
 
 export async function GET(request: Request) {
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return belumMasuk();
+  }
+
   const searchParams = new URL(request.url).searchParams;
   const query = skemaKueriKas.safeParse(
     Object.fromEntries(searchParams.entries())
@@ -25,6 +39,7 @@ export async function GET(request: Request) {
   }
 
   const where = {
+    ...cakupanKas(sesi.user),
     ...(nama
       ? { nama: { contains: nama, mode: "insensitive" as const } }
       : {}),
@@ -57,6 +72,16 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return belumMasuk();
+  }
+
+  if (!boleh(sesi.user, "kas:buat")) {
+    return aksesDitolak("Hanya ADMIN yang dapat membuat Kas.");
+  }
+
   const hasil = await bacaJson(request, skemaKasBaru);
 
   if (!hasil.success) {

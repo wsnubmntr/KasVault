@@ -2,9 +2,11 @@ import Link from "next/link";
 
 import StatCard from "./StatCard";
 import { prisma } from "../../../lib/prisma";
+import type { Prisma } from "../../../generated/prisma/client";
 
-async function queryTransaksiDashboard() {
+async function queryTransaksiDashboard(where: Prisma.TransaksiWhereInput) {
   return prisma.transaksi.findMany({
+    where,
     orderBy: {
       tanggal: "desc",
     },
@@ -15,8 +17,10 @@ export type PromiseTransaksiDashboard = ReturnType<
   typeof queryTransaksiDashboard
 >;
 
-export function mulaiQueryTransaksiDashboard(): PromiseTransaksiDashboard {
-  return queryTransaksiDashboard();
+export function mulaiQueryTransaksiDashboard(
+  where: Prisma.TransaksiWhereInput
+): PromiseTransaksiDashboard {
+  return queryTransaksiDashboard(where);
 }
 
 function formatRupiah(amount: number) {
@@ -81,8 +85,8 @@ export async function RingkasanKeuanganPanel({
         />
         <StatCard
           title="Anggota Organisasi"
-          value="30 orang"
-          description="Contoh jumlah anggota terdaftar"
+          value="Belum tersedia"
+          description="Data anggota belum tersedia"
           icon="♧"
           color="bg-violet-100 text-violet-700"
         />

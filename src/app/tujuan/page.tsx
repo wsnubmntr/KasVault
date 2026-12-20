@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { wajibLogin } from "@/lib/akses";
+import { sesiWajib } from "@/lib/dal";
 import TujuanContent from "./TujuanContent";
 
 export default function TujuanPage() {
@@ -23,7 +23,7 @@ export default function TujuanPage() {
 async function TujuanPageContent() {
   await connection();
 
-  const sesi = await wajibLogin();
+  const sesi = await sesiWajib();
 
-  return <TujuanContent role={sesi.role} />;
+  return <TujuanContent role={sesi.user.role} />;
 }

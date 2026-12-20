@@ -6,16 +6,29 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { skemaTransaksi } from "@/lib/skema";
-import { wajibRole } from "@/lib/akses";
+import { skemaKasIdTransaksi, skemaTransaksi } from "@/lib/skema";
+import { ambilSesi } from "@/lib/dal";
+import { boleh, cakupanKas, cakupanTransaksi } from "@/lib/otorisasi";
 import { prisma } from "../../../lib/prisma";
-import type { StatusForm } from "@/lib/status-form";
+import {
+  PESAN_BELUM_MASUK,
+  PESAN_DITOLAK,
+  type StatusForm,
+} from "@/lib/status-form";
 
 export async function tambahTransaksiAction(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
-  await wajibRole("BENDAHARA");
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return { pesan: PESAN_BELUM_MASUK };
+  }
+
+  if (!boleh(sesi.user, "transaksi:buat")) {
+    return { pesan: PESAN_DITOLAK };
+  }
 
   const mentah = Object.fromEntries(formData);
 
@@ -36,16 +49,29 @@ export async function tambahTransaksiAction(
     };
   }
 
+  const kasIdMentah = formData.get("kasId");
+  const hasilKasId = skemaKasIdTransaksi.safeParse(kasIdMentah);
+
+  if (!hasilKasId.success) {
+    return {
+      pesan: "Pilih Kas tujuan transaksi.",
+      galat: {
+        kasId: z.flattenError(hasilKasId.error).formErrors,
+      },
+      nilai,
+    };
+  }
+  const kasId = hasilKasId.data;
+
   try {
     const kas = await prisma.kas.findFirst({
-      orderBy: {
-        id: "asc",
-      },
+      where: { id: kasId, ...cakupanKas(sesi.user) },
+      select: { id: true },
     });
 
     if (!kas) {
       return {
-        pesan: "Data kas belum tersedia. Silakan hubungi administrator.",
+        pesan: "Kas tidak ditemukan.",
         nilai,
       };
     }
@@ -61,6 +87,7 @@ export async function tambahTransaksiAction(
         kategori: hasil.data.category,
         nomorBukti: `TRX-${randomUUID()}`,
         kasId: kas.id,
+        createdById: sesi.user.id,
       },
     });
   } catch (error) {
@@ -82,7 +109,15 @@ export async function ubahTransaksiAction(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
-  await wajibRole("BENDAHARA");
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return { pesan: PESAN_BELUM_MASUK };
+  }
+
+  if (!boleh(sesi.user, "transaksi:ubah")) {
+    return { pesan: PESAN_DITOLAK };
+  }
 
   const id = Number(formData.get("id"));
 
@@ -119,6 +154,7 @@ export async function ubahTransaksiAction(
     await prisma.transaksi.update({
       where: {
         id,
+        ...cakupanTransaksi(sesi.user),
       },
       data: {
         deskripsi: hasil.data.description,
@@ -161,7 +197,15 @@ export async function hapusTransaksiAction(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
-  await wajibRole("BENDAHARA");
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return { pesan: PESAN_BELUM_MASUK };
+  }
+
+  if (!boleh(sesi.user, "transaksi:hapus")) {
+    return { pesan: PESAN_DITOLAK };
+  }
 
   const id = Number(formData.get("id"));
 
@@ -172,9 +216,10 @@ export async function hapusTransaksiAction(
   }
 
   try {
-    const transaksi = await prisma.transaksi.findUnique({
+    const transaksi = await prisma.transaksi.findFirst({
       where: {
         id,
+        ...cakupanTransaksi(sesi.user),
       },
     });
 
@@ -187,6 +232,7 @@ export async function hapusTransaksiAction(
     await prisma.transaksi.delete({
       where: {
         id,
+        ...cakupanTransaksi(sesi.user),
       },
     });
   } catch (error) {

@@ -1,7 +1,14 @@
 import { Prisma } from "../../../../../../../generated/prisma/client";
 import { prisma } from "../../../../../../../lib/prisma";
-import { bacaId, galatValidasi, problem } from "@/lib/api/problem";
+import {
+  bacaId,
+  belumMasuk,
+  galatValidasi,
+  problem,
+} from "@/lib/api/problem";
 import { skemaKueriKas } from "@/lib/skema";
+import { ambilSesi } from "@/lib/dal";
+import { cakupanKas } from "@/lib/otorisasi";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -21,6 +28,12 @@ function isPrismaError(error: unknown): boolean {
 }
 
 export async function GET(request: Request, context: RouteContext) {
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return belumMasuk();
+  }
+
   const hasilId = await bacaId(context.params);
 
   if (!hasilId.success) {
@@ -47,8 +60,8 @@ export async function GET(request: Request, context: RouteContext) {
   }
 
   try {
-    const kas = await prisma.kas.findUnique({
-      where: { id: hasilId.data },
+    const kas = await prisma.kas.findFirst({
+      where: { id: hasilId.data, ...cakupanKas(sesi.user) },
       select: {
         transaksi: {
           skip,
