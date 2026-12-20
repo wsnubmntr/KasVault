@@ -4,7 +4,7 @@ Nama/NIM : Wisnu Bimantoro / 105224045
 Repositori : https://github.com/wsnubmntr/KasVault
 Branch : `praktikum/modul-13`
 URL produksi (HTTPS) : https://kas-vault-seven.vercel.app
-Tautan run CI terakhir : https://github.com/wsnubmntr/KasVault/actions/runs/50635059730
+Tautan run CI terakhir : https://github.com/wsnubmntr/KasVault/actions/runs/50640553565
 
 ## 1. Konfigurasi dan Secrets
 
@@ -96,7 +96,7 @@ Applying migration `20261218122441_auth_dan_keanggotaan_kas`
 All migrations have been successfully applied.
 ```
 
-Di produksi, `prisma migrate deploy` dijalankan ke Neon oleh [job `migrasi-produksi`](https://github.com/wsnubmntr/KasVault/actions/runs/50635059730/job/156243049998) dan berhasil. Job ini memakai environment `production` yang hanya dapat dipakai branch `main`.
+Di produksi, `prisma migrate deploy` dijalankan ke Neon oleh [job `migrasi-produksi`](https://github.com/wsnubmntr/KasVault/actions/runs/50635059730/job/156243049998) dan berhasil. Migrasi berikutnya, `batas_percobaan_login`, diterapkan oleh [job yang sama pada run `50640553565`](https://github.com/wsnubmntr/KasVault/actions/runs/50640553565/job/156260202262). Job ini memakai environment `production` yang hanya dapat dipakai branch `main`.
 
 | Perintah | Di produksi | Alasan |
 |---|---|---|
@@ -132,6 +132,7 @@ Pengamanan workflow:
 | Run merah yang disengaja | [50632998592](https://github.com/wsnubmntr/KasVault/actions/runs/50632998592), commit `0a83a2a`: status 503 pada `/api/health` diubah menjadi 500, sehingga unit test gagal |
 | Run hijau setelah perbaikan | [50633207985](https://github.com/wsnubmntr/KasVault/actions/runs/50633207985), commit `5a0ee51` |
 | Run `main` dengan migrasi produksi | [50635059730](https://github.com/wsnubmntr/KasVault/actions/runs/50635059730), job `uji` dan `migrasi-produksi` lulus |
+| Run `main` setelah penyesuaian Vercel | [50640553565](https://github.com/wsnubmntr/KasVault/actions/runs/50640553565), job `uji` dan `migrasi-produksi` lulus |
 | Aturan status check wajib pada `main` | Ruleset `lindungi-main`: wajib lewat pull request dan status check `uji` harus lulus |
 
 Sebelum push, perintah yang sama dijalankan di container Linux `node:24` yang bersih dengan PostgreSQL 18. Semua langkah lulus:
@@ -181,7 +182,13 @@ Rencana awal adalah Render yang menjalankan Dockerfile. Rencana itu diganti kare
 | Cookie sesi | `__Secure-` dengan `HttpOnly`, `Secure`, dan `SameSite=Lax` |
 | Permintaan autentikasi dari situs lain | 403 |
 
-Bukti: [m13-uji-asap.txt](../bukti/m13-uji-asap.txt). Tangkapan layar cookie di peramban: **belum diisi**.
+Bukti: [m13-uji-asap.txt](../bukti/m13-uji-asap.txt). Kunci tanda tangan laporan juga sudah terbaca di `/api/v1/kunci-publik` (200).
+
+Cookie sesi setelah masuk dengan akun rekaan. Nilainya ditutup:
+
+![Cookie sesi dengan HttpOnly dan Secure](../bukti/m13-cookie.png)
+
+**Pull request:** [#17](https://github.com/wsnubmntr/KasVault/pull/17) (container dan CI) dan [#18](https://github.com/wsnubmntr/KasVault/pull/18) (deployment), keduanya digabungkan setelah CI hijau.
 
 ## 6. Kendala dan Penyelesaian
 
