@@ -92,7 +92,7 @@ Seluruh uji dijalankan pada 18 Desember 2026 di basis data uji `produk_test` den
 | A | `tambahKasAction`, `ubahKasAction`, `hapusKasAction` | "Akses ditolak.", data tetap | Sesuai |
 | B | `tambahAnggotaKasAction`, `hapusAnggotaKasAction` | "Akses ditolak.", data tetap | Sesuai |
 
-Uji ada pada [`tests/vitest/akses.test.ts`](../../tests/vitest/akses.test.ts). Hanya `ambilSesi()` yang ditiru; matriks, validasi, dan kueri tetap asli. Uji penolakan juga memeriksa bahwa data tidak berubah.
+Uji ada pada [`tests/integrasi/akses.test.ts`](../../tests/integrasi/akses.test.ts). Hanya `ambilSesi()` yang ditiru; matriks, validasi, dan kueri tetap asli. Uji penolakan juga memeriksa bahwa data tidak berubah.
 
 ### 4.2 Keluaran `npx vitest run`
 

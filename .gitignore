@@ -4,6 +4,7 @@ node_modules/
 .env
 .env.*
 !.env.example
+!.env.test.example
 dist/
 coverage/
 .DS_Store
@@ -22,3 +23,9 @@ crypto-key.base64
 
 # Cookie dan skrip lab keamanan Modul 11
 .lab/
+
+# Hasil pengujian Modul 12
+.vitest/
+test-results/
+playwright-report/
+playwright/.auth/
