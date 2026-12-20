@@ -2,7 +2,8 @@ import "server-only";
 
 import { skemaResponsCuaca } from "./cuaca.schema";
 
-const URL_OPEN_METEO = "https://api.open-meteo.com/v1/forecast";
+const URL_OPEN_METEO =
+  process.env.CUACA_API_URL || "https://api.open-meteo.com/v1/forecast";
 const LATITUDE_KAMPUS = "-6.23";
 const LONGITUDE_KAMPUS = "106.78";
 

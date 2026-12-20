@@ -1,8 +1,8 @@
 // Skenario serangan terkendali untuk lingkungan kasvault-aman saja.
-//   npx tsx deploy/uji.ts siapkan    akun dan data sintetis contoh.test
-//   npx tsx deploy/uji.ts serang     empat skenario yang harus memicu peringatan
-//   npx tsx deploy/uji.ts wajar      lalu lintas normal yang tidak boleh memicu
-//   npx tsx deploy/uji.ts kendali    pemeriksaan port, TLS, dan segmentasi
+//   npx tsx security/detection/uji.ts siapkan    akun dan data sintetis contoh.test
+//   npx tsx security/detection/uji.ts serang     empat skenario yang harus memicu peringatan
+//   npx tsx security/detection/uji.ts wajar      lalu lintas normal yang tidak boleh memicu
+//   npx tsx security/detection/uji.ts kendali    pemeriksaan port, TLS, dan segmentasi
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -154,6 +154,13 @@ function kendali() {
     `{{(index .NetworkSettings.Networks "kasvault-aman_${jaringan}").IPAddress}}`, nama]).trim();
   uji("Akses langsung ke alamat IP layanan dalam", dari("nmap", "-Pn", "-sT", "-p", "3000,5432",
     ip("kv-aplikasi", "aplikasi"), ip("kv-basisdata", "data")));
+  uji("Jaringan setiap container", ["inspect", "-f",
+    "{{.Name}}: {{range $n, $_ := .NetworkSettings.Networks}}{{$n}} {{end}}", "kv-gerbang", "kv-aplikasi", "kv-basisdata"]);
+  uji("Sifat internal jaringan", ["network", "inspect", "-f", "{{.Name}}: internal={{.Internal}}",
+    "kasvault-aman_tepi", "kasvault-aman_aplikasi", "kasvault-aman_data"]);
+  uji("Aplikasi tidak dapat ke internet, kecuali dua layanan yang diizinkan", ["exec", "kv-aplikasi", "node", "-e",
+    `(async()=>{for(const u of ["https://1.1.1.1","https://example.com","http://gerbang:3001/lain",process.env.KURS_API_URL+"?base=USD&symbols=IDR",process.env.CUACA_API_URL+"?latitude=-6.2&longitude=106.8&current=temperature_2m"])await fetch(u,{signal:AbortSignal.timeout(6000)}).then(r=>console.log(r.status,u),e=>console.log("GAGAL",u,e.cause?.code??e.name))})()`]);
+  uji("Jalur keluar tidak dapat dipakai klien", dari("nmap", "-Pn", "-sT", "-p", "3000,3001", "gerbang"));
   uji("Gerbang tidak dapat mencapai basis data", ["exec", "kv-gerbang", "nmap", "-Pn", "-sT", "-p", "5432", ip("kv-basisdata", "data")]);
   uji("Versi TLS yang diterima", dari("nmap", "-Pn", "-p", "443", "--script", "ssl-enum-ciphers", "gerbang"));
   for (const versi of ["tls1", "tls1_1", "tls1_2", "tls1_3"]) {

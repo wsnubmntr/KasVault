@@ -4,8 +4,12 @@ Tanggal uji: 20 Desember 2026. Semua pengujian dilakukan di laptop sendiri, pada
 
 | Bagian | Isi | Dokumen |
 |---|---|---|
-| A | Firewall, segmentasi, TLS, rahasia, data, cadangan, analisis risiko | Dokumen ini |
-| B | Log terpusat, aturan deteksi, triase | [DETEKSI.md](DETEKSI.md) |
+| A | Firewall, segmentasi, TLS | [firewall-rules.md](../../security/firewall-rules.md) |
+| A | Rahasia | [secrets.md](../../security/secrets.md) |
+| A | Klasifikasi data | [data-classification.md](../../security/data-classification.md) |
+| A | Cadangan dan uji pemulihan | [backup-restore.md](../../security/backup-restore.md) |
+| A | Analisis risiko, cara demo | Dokumen ini |
+| B | Log terpusat, aturan deteksi, triase | [alerts-analysis.md](../../security/alerts-analysis.md) |
 | B | Playbook tanggap insiden | [PLAYBOOK.md](PLAYBOOK.md) |
 | B | Simulasi insiden | [SIMULASI.md](SIMULASI.md) |
 
@@ -16,59 +20,29 @@ flowchart LR
   K[Klien] -- "443 TLS 1.2/1.3<br/>80 dialihkan" --> G["Gerbang<br/>firewall nftables + Nginx"]
   G -- "3000, jaringan aplikasi" --> A[Aplikasi Next.js]
   A -- "5432, jaringan data" --> D[(PostgreSQL)]
-  A -- HTTPS keluar --> I[Layanan kurs dan cuaca]
+  A -- "3001, hanya dua layanan" --> G
+  G -- HTTPS keluar --> I[Layanan kurs dan cuaca]
   G -. log .-> L[Log terpusat]
   A -. log .-> L
   D -. log .-> L
   L --> T[Deteksi] --> P[Peringatan]
 ```
 
-| Jaringan | Isi | Akses internet |
-|---|---|---|
-| `tepi` | Gerbang | Ya, satu-satunya port yang dibuka adalah 80 dan 443 |
-| `aplikasi` | Gerbang dan aplikasi | Tidak (`internal`) |
-| `data` | Aplikasi dan PostgreSQL | Tidak (`internal`) |
-| `catatan` | Server log | Tidak dipakai layanan lain |
-| `internet` | Aplikasi, hanya untuk permintaan keluar | Ya, tanpa port yang dibuka |
+Hanya gerbang yang tersambung ke internet. Aplikasi dan PostgreSQL berada di jaringan `internal`.
 
-Berkas: [compose.yml](../../deploy/compose.yml), [firewall.nft](../../deploy/alat/firewall.nft), [nginx.conf](../../deploy/nginx/nginx.conf).
+## Ringkasan hasil uji
 
-## Firewall, segmentasi, dan TLS
+| Pemeriksaan | Sebelum | Sesudah | Bukti |
+|---|---|---|---|
+| Port laptop | 3000 dan 5432 terbuka | Keduanya tertutup, hanya 80 dan 443 untuk KasVault | [sebelum](../../security/scan-before.txt), [sesudah](../../security/scan-after.txt) |
+| Jalur ke aplikasi | HTTP tanpa enkripsi | TLS 1.2 atau 1.3, HSTS aktif | [tls-check.txt](../../security/tls-check.txt) |
+| Hak basis data aplikasi | Satu akun untuk semua keperluan | Tidak dapat menghapus tabel atau membaca `pg_authid` | [kendali](bukti/a-kendali-sesudah.txt) |
+| Rahasia di riwayat Git | Belum pernah dipindai | Tidak ada temuan | [gitleaks.json](../../security/gitleaks.json) |
+| Pemulihan cadangan | Belum pernah diuji | Berhasil, 5 tabel identik | [uji pulih](bukti/a-uji-pulih.txt) |
 
-| Pemeriksaan | Sebelum | Sesudah |
-|---|---|---|
-| Port yang terlihat klien | 3000 dan 5432 terbuka ([bukti](bukti/a-nmap-sebelum.txt)) | Hanya 80 dan 443 dari 65.535 port ([bukti](bukti/a-kendali-sesudah.txt)) |
-| Akses langsung ke aplikasi dan PostgreSQL | Dapat dijangkau dari jaringan | `filtered`, nama layanannya pun tidak dikenal klien |
-| Jalur ke aplikasi | HTTP tanpa enkripsi | HTTPS, HTTP dialihkan (301), HSTS terpasang |
-| TLS 1.0 dan 1.1 | Tidak ada HTTPS | Ditolak (`alert protocol version`) |
-| TLS 1.2 dan 1.3 | Tidak ada HTTPS | Diterima, semua cipher bernilai A pada `ssl-enum-ciphers` |
-| Hak basis data aplikasi | Satu akun untuk semua keperluan | Peran `kasvault_app` tidak dapat menghapus tabel atau membaca `pg_authid` |
-| Rahasia di riwayat Git | Belum pernah dipindai | Gitleaks: 45 commit, tidak ada temuan ([bukti](bukti/a-gitleaks.txt)) |
-
-"Sebelum" adalah cara menjalankan KasVault untuk pengembangan: `npm run dev` dan container PostgreSQL dengan port terbuka. Cara itu masih ada di laptop, sehingga keduanya perlu dimatikan sebelum laptop dipindai saat demo.
+"Sebelum" adalah cara menjalankan KasVault untuk pengembangan: `npm run dev` dan container PostgreSQL dengan port terbuka. Keduanya perlu dimatikan sebelum laptop dipindai saat demo.
 
 Container juga dibatasi: sistem berkas hanya-baca, semua *capability* dilepas lalu diberikan seperlunya, dan `no-new-privileges`. Pengecualiannya PostgreSQL, yang tetap memerlukan sistem berkas tulis dan *capability* bawaan image.
-
-## Klasifikasi dan perlindungan data
-
-| Kelas | Contoh | Perlindungan |
-|---|---|---|
-| Rahasia | Kata sandi, token sesi, kunci privat, `BETTER_AUTH_SECRET`, sandi basis data | Kata sandi di-hash scrypt; rahasia berada di luar repositori; tidak pernah ditulis ke log |
-| Terbatas | Email, keanggotaan Kas, transaksi, cadangan basis data | RBAC dan keanggotaan; TLS; jaringan `data` tertutup; email disamarkan di log; cadangan dienkripsi |
-| Internal | Laporan Kas, log keamanan | Laporan hanya untuk anggota Kas dan ditandatangani; log hanya dapat dibaca dari server |
-| Publik | Halaman Tentang, kunci publik, dokumentasi API | Integritas dijaga Git |
-
-### Cadangan dan uji pemulihan
-
-Cadangan dibuat dengan `pg_dump`, lalu dienkripsi dengan X25519 dan AES-256-GCM sebelum ditulis ke disk. Uji pemulihan memasukkan cadangan ke basis data sementara dan membandingkan jumlah baris serta sidik isi setiap tabel.
-
-| Uji | Waktu | Lama | Hasil |
-|---|---|---|---|
-| Pemulihan ke basis data sementara | 20 Desember 2026 09:33:21 UTC (16:33:21 WIB) | 0,3 detik; 3,6 detik termasuk dekripsi dan perbandingan | 5 tabel identik ([bukti](bukti/a-uji-pulih.txt)) |
-| Cadangan yang diubah satu bit | 20 Desember 2026 | - | Ditolak sebelum basis data disentuh |
-| Pemulihan ke basis data yang dipakai | 20 Desember 2026 09:35 UTC | Lihat [SIMULASI.md](SIMULASI.md) | Berhasil |
-
-Datanya kecil (34 baris), sehingga lamanya tidak mewakili basis data besar.
 
 ## Analisis sebelum dan sesudah
 
@@ -96,14 +70,14 @@ Persiapan satu kali. Build pertama memerlukan sekitar lima menit.
 $env:KASVAULT_RAHASIA = "$HOME\.kasvault-secrets\deploy"
 npx tsx deploy/kelola.ts naik
 docker compose -f deploy/compose.yml --profile uji up -d penyerang warga
-npx tsx deploy/uji.ts siapkan
+npx tsx security/detection/uji.ts siapkan
 ```
 
 | Yang ditunjukkan | Perintah | Lama |
 |---|---|---|
-| Port, TLS, firewall, hak basis data | `npx tsx deploy/uji.ts kendali` | 1,5 menit |
-| Lalu lintas wajar, tanpa peringatan | `npx tsx deploy/uji.ts wajar` | Beberapa detik |
-| Empat serangan yang memicu peringatan | `npx tsx deploy/uji.ts serang` | 1,5 menit |
+| Port, TLS, firewall, hak basis data | `npx tsx security/detection/uji.ts kendali` | 1,5 menit |
+| Lalu lintas wajar, tanpa peringatan | `npx tsx security/detection/uji.ts wajar` | Beberapa detik |
+| Empat serangan yang memicu peringatan | `npx tsx security/detection/uji.ts serang` | 1,5 menit |
 | Melihat peringatan | `docker logs -f kv-deteksi` | - |
 | Cadangan dan uji pemulihan | `npx tsx deploy/kelola.ts cadangkan`, lalu `uji-pulih <berkas>` | Beberapa detik |
 | Simulasi insiden | `npx tsx deploy/simulasi.ts` | 1 menit |

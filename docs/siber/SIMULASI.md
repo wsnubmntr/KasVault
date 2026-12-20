@@ -35,7 +35,7 @@ Dijalankan pada 20 Desember 2026 dengan `npx tsx deploy/simulasi.ts` mengikuti [
 
 Percobaan pada 09:33 UTC tidak menghasilkan insiden. Alamat penyerang masih ditahan pembatas login dari skenario sebelumnya, sehingga semua tebakan dijawab 429, termasuk yang sandinya benar. Simulasi diulang setelah 60 detik. Karena itu D2 pada percobaan kedua mencatat 9 kegagalan: 5 dari percobaan pertama dan 4 dari percobaan kedua.
 
-Simulasi kemudian diulang sekali lagi dari lingkungan yang dibangun dari nol, dan semua tahap kembali berhasil.
+Simulasi kemudian diulang sekali lagi dari lingkungan yang dibangun dari nol, dan semua tahap kembali berhasil. Pengulangan ketiga dilakukan setelah aplikasi dipindahkan sepenuhnya ke jaringan internal ([bukti](bukti/b-simulasi-ulang.txt)).
 
 ## Yang berjalan baik
 

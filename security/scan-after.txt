@@ -1,0 +1,106 @@
+=== 1. Laptop, setelah npm run dev dan pg-praktikum dimatikan ===
+docker run --rm --add-host laptop:host-gateway kasvault-alat nmap -Pn -sT -p 22,80,443,3000,5432,5514,8080 laptop
+Port 5514 adalah penerima log yang hanya terikat ke 127.0.0.1.
+
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 10:20 +0000
+Nmap scan report for laptop (192.168.65.254)
+Host is up (0.0054s latency).
+Other addresses for laptop (not scanned): fdc4:f303:9324::254
+
+PORT     STATE  SERVICE
+22/tcp   closed ssh
+80/tcp   open   http
+443/tcp  open   https
+3000/tcp closed ppp
+5432/tcp closed postgresql
+5514/tcp open   unknown
+8080/tcp closed http-proxy
+
+Nmap done: 1 IP address (1 host up) scanned in 0.08 seconds
+
+=== 2. Dari jaringan klien: npx tsx security/detection/uji.ts kendali ===
+Diambil dari salinan uji (awalan kt-, jaringan kasvault-uji, port 18080/18443) dengan konfigurasi yang sama seperti deploy/compose.yml.
+
+### Port gerbang dari jaringan klien
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 10:31 +0000
+Nmap scan report for gerbang (172.25.0.2)
+Host is up (0.000055s latency).
+rDNS record for 172.25.0.2: kt-gerbang.kasvault-uji_tepi
+Not shown: 65533 filtered tcp ports (no-response)
+PORT    STATE SERVICE
+80/tcp  open  http
+443/tcp open  https
+
+Nmap done: 1 IP address (1 host up) scanned in 65.89 seconds
+
+### Nama layanan dalam tidak dikenal klien
+aplikasi: tidak ditemukan
+basisdata: tidak ditemukan
+log: tidak ditemukan
+
+### Akses langsung ke alamat IP layanan dalam
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 10:32 +0000
+Nmap scan report for 172.30.11.3
+Host is up.
+
+PORT     STATE    SERVICE
+3000/tcp filtered ppp
+5432/tcp filtered postgresql
+
+Nmap scan report for 172.26.0.2
+Host is up.
+
+PORT     STATE    SERVICE
+3000/tcp filtered ppp
+5432/tcp filtered postgresql
+
+Nmap done: 2 IP addresses (2 hosts up) scanned in 4.54 seconds
+
+### Jaringan setiap container
+/kt-gerbang: kasvault-uji_aplikasi kasvault-uji_tepi 
+/kt-aplikasi: kasvault-uji_aplikasi kasvault-uji_data 
+/kt-basisdata: kasvault-uji_data
+
+### Sifat internal jaringan
+kasvault-uji_tepi: internal=false
+kasvault-uji_aplikasi: internal=true
+kasvault-uji_data: internal=true
+
+### Aplikasi tidak dapat ke internet, kecuali dua layanan yang diizinkan
+GAGAL https://1.1.1.1 ENETUNREACH
+GAGAL https://example.com EAI_AGAIN
+403 http://gerbang:3001/lain
+200 http://gerbang:3001/kurs?base=USD&symbols=IDR
+200 http://gerbang:3001/cuaca?latitude=-6.2&longitude=106.8&current=temperature_2m
+
+### Jalur keluar tidak dapat dipakai klien
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 10:33 +0000
+Nmap scan report for gerbang (172.25.0.2)
+Host is up.
+rDNS record for 172.25.0.2: kt-gerbang.kasvault-uji_tepi
+
+PORT     STATE    SERVICE
+3000/tcp filtered ppp
+3001/tcp filtered nessus
+
+Nmap done: 1 IP address (1 host up) scanned in 3.04 seconds
+
+### Gerbang tidak dapat mencapai basis data
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 10:33 +0000
+Nmap scan report for 172.26.0.2
+Host is up.
+
+PORT     STATE    SERVICE
+5432/tcp filtered postgresql
+
+Nmap done: 1 IP address (1 host up) scanned in 3.54 seconds
+
+### Port yang dibuka di komputer
+kt-warga: 
+kt-penyerang: 
+kt-nginx: 
+kt-aplikasi: 3000/tcp
+kt-basisdata: 5432/tcp
+kt-deteksi: 
+kt-gerbang: 127.0.0.1:18080->80/tcp, 127.0.0.1:18443->443/tcp
+kt-log: 127.0.0.1:15514->5514/tcp

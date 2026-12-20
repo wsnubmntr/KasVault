@@ -1,0 +1,10 @@
+Cadangan: kasvault-2026-12-20T10-31-35-584Z.kvh (23197 byte sebelum enkripsi)
+Salinan: <KASVAULT_SALINAN>
+Waktu uji: 2026-12-20T10:31:40.562Z
+Lama pemulihan: 0.4 detik
+User 3 15bc68f7dc11c19bf71b11fbdae8e410
+Account 3 35c7afbfcccbcbecf41a5f137aeb5505
+Kas 7 fe169e2b2b684d3b4dbe9bf3e77e8838
+KasAnggota 1 92f27fee06b9519f21de221d8edb4255
+Transaksi 20 117c83e4e39e0e7c7c54cd1348857bbb
+Semua tabel identik dengan basis data asal.
