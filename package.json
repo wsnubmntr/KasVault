@@ -14,7 +14,8 @@
     "test:cakupan": "vitest run --coverage",
     "db:uji": "tsx scripts/db-uji.ts",
     "e2e": "npm run db:uji && playwright test",
-    "uji:semua": "npm run lint && tsc --noEmit && npm run db:uji && npm run test:cakupan && npm run e2e"
+    "uji:semua": "npm run lint && npm run typecheck && npm run db:uji && npm run test:cakupan && npm run build && npm run e2e",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

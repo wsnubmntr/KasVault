@@ -1,0 +1,93 @@
+Dijalankan 2026-12-20T11:43:15Z
+
+$ docker compose up -d
+ Container kasvault-lokal-db-1 Started 
+ Container kasvault-lokal-db-1 Healthy 
+ Container kasvault-lokal-migrate-1 Started 
+ Container kasvault-lokal-migrate-1 Exited 
+ Container kasvault-lokal-app-1 Started 
+
+$ docker compose ps -a
+SERVICE   IMAGE                    STATUS
+app       kasvault-lokal-app       Up 6 seconds (healthy)
+db        postgres:18-alpine       Up 24 seconds (healthy)
+migrate   kasvault-lokal-migrate   Exited (0) 7 seconds ago
+
+$ docker compose logs migrate
+npm notice run kasvault@0.1.0 npx
+npm notice run 'prisma' migrate deploy
+Loaded Prisma config from prisma7.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "produk", schema "public" at "db:5432"
+
+3 migrations found in prisma/migrations
+
+Applying migration `20261031094544_init_kasvault`
+Applying migration `20261031103231_tambah_kategori_transaksi`
+Applying migration `20261218122441_auth_dan_keanggotaan_kas`
+
+┌─────────────────────────────────────────────────────────┐
+│  Update available 7.10.1 -> 8.0.0-rc.45                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261031094544_init_kasvault/
+    └─ migration.sql
+  └─ 20261031103231_tambah_kategori_transaksi/
+    └─ migration.sql
+  └─ 20261218122441_auth_dan_keanggotaan_kas/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+$ curl http://localhost:3000/api/health
+{"status":"ok","waktu":"2026-12-20T11:43:47.425Z"}
+200
+
+$ curl http://localhost:3000/api/v1/kas (tanpa sesi)
+{"type":"about:blank","title":"Autentikasi diperlukan","status":401,"detail":"Silakan masuk terlebih dahulu."}
+401
+
+$ docker compose stop db
+
+$ curl http://localhost:3000/api/health
+{"status":"gagal","komponen":"database"}
+503
+
+$ docker compose start db
+
+$ curl http://localhost:3000/api/health
+{"status":"ok","waktu":"2026-12-20T11:44:33.965Z"}
+200
+
+$ docker compose ps
+SERVICE   STATUS
+app       Up 54 seconds (healthy)
+db        Up 40 seconds (healthy)
+
+$ docker image ls kasvault-lokal-app
+REPOSITORY           TAG       SIZE
+kasvault-lokal-app   latest    374MB
+kasvault-lokal-migrate	latest	1.72GB  (tahap builder, pembanding)
+
+$ docker compose exec app id
+uid=1000(node) gid=1000(node) groups=1000(node)
+
+$ docker compose exec app ls -A /app
+.next
+node_modules
+package.json
+public
+server.js
+
+$ docker history --no-trunc kasvault-lokal-app | grep -iE 'secret|password|DATABASE_URL'
+(kosong)

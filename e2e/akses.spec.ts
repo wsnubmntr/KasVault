@@ -47,6 +47,7 @@ test.describe("tanpa login", () => {
 
     expect(header["content-security-policy"]).toContain("object-src 'none'");
     expect(header["x-content-type-options"]).toBe("nosniff");
+    expect(header["strict-transport-security"]).toContain("max-age=");
     expect(header["x-powered-by"]).toBeUndefined();
   });
 });

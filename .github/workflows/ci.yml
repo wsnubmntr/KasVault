@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: uji # hanya untuk container yang dibuang setelah run
+          POSTGRES_DB: produk_uji
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U app -d produk_uji"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://app:uji@localhost:5432/produk_uji
+      BETTER_AUTH_SECRET: ${{ secrets.AUTH_SECRET_CI }}
+      BETTER_AUTH_URL: http://localhost:3100
+      SANDI_UJI: ${{ secrets.SANDI_UJI }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Instalasi
+        run: npm ci && npx prisma generate
+      - name: Lint
+        run: npm run lint
+      - name: Pemeriksaan tipe
+        run: npm run typecheck
+      - name: Unit test
+        run: npm run test:unit
+      - name: Migrasi uji
+        run: npx prisma migrate deploy
+      - name: Integration test
+        run: npm run test:integrasi
+      - name: Build
+        run: npm run build
+      - name: End-to-end
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: laporan-playwright
+          path: playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Aktif setelah variabel repository MIGRASI_PRODUKSI diisi "aktif".
+  migrasi-produksi:
+    needs: uji
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MIGRASI_PRODUKSI == 'aktif'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    concurrency: migrasi-produksi
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma migrate deploy
+        env:
+          # Koneksi langsung Neon, bukan yang pooled.
+          DATABASE_URL: ${{ secrets.DATABASE_URL_UNPOOLED }}

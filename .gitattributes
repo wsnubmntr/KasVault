@@ -1,3 +1,4 @@
 # Berkas yang dijalankan di dalam container Linux harus memakai LF.
 deploy/** text eol=lf
 security/detection/** text eol=lf
+scripts/*.sh text eol=lf
