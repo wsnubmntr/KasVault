@@ -8,7 +8,13 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest",
-    "test:run": "vitest run"
+    "test:run": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integrasi": "vitest run --project integrasi",
+    "test:cakupan": "vitest run --coverage",
+    "db:uji": "tsx scripts/db-uji.ts",
+    "e2e": "npm run db:uji && playwright test",
+    "uji:semua": "npm run lint && tsc --noEmit && npm run db:uji && npm run test:cakupan && npm run e2e"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -24,11 +30,13 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^5.1.2",
     "dotenv-cli": "^11.1.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.0",
@@ -44,5 +52,8 @@
     "esbuild@0.28.2": true,
     "prisma@7.10.1": true,
     "unrs-resolver@1.12.2": true
+  },
+  "overrides": {
+    "effect": "^3.22.6"
   }
 }

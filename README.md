@@ -274,7 +274,16 @@ Buka `https://localhost`. Penjelasan, demo serangan, dan pemulihannya ada di [do
 
 ## Pengujian
 
-Uji otomatis memerlukan `.env.test` yang mengarah ke basis data `produk_test`:
+Uji otomatis memerlukan basis data `produk_uji` dan `.env.test` (salin dari `.env.test.example`). Isi `produk_uji` dihapus setiap kali pengujian berjalan.
+
+| Perintah | Kegunaan |
+|---|---|
+| `npm run test:unit` | Uji unit, tanpa basis data |
+| `npm run test:integrasi` | Uji integrasi dengan PostgreSQL |
+| `npm run e2e` | Uji Playwright; jalankan `npx playwright install chromium` satu kali sebelumnya |
+| `npm run uji:semua` | Lint, TypeScript, cakupan kode, dan semua uji |
+
+Uji Vitest dan uji peran juga dapat dijalankan langsung:
 
 ```bash
 npm run test:run

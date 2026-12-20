@@ -14,3 +14,8 @@ deploy
 .claude
 .windsurf
 generated
+# Bergantung pada folder tests, hanya untuk pengujian
+e2e
+playwright.config.ts
+prisma/seed-uji.ts
+scripts/db-uji.ts
