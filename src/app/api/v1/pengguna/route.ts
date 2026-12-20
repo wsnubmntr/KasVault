@@ -11,7 +11,10 @@ export async function GET() {
   }
 
   if (!boleh(sesi.user, "pengguna:lihat")) {
-    return aksesDitolak("Peran Anda tidak memiliki izin melihat pengguna.");
+    return aksesDitolak("Peran Anda tidak memiliki izin melihat pengguna.", {
+      userId: sesi.user.id,
+      rute: "GET /api/v1/pengguna",
+    });
   }
 
   const data = await prisma.user.findMany({

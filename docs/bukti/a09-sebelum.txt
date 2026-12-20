@@ -1,0 +1,6 @@
+2026-12-20T08:03:44.615Z WARN [Better Auth]: Invalid password
+ POST /api/auth/sign-in/email 401 in 152ms (next.js: 2ms, application-code: 150ms)
+2026-12-20T08:03:44.939Z WARN [Better Auth]: Invalid password
+ POST /api/auth/sign-in/email 401 in 201ms (next.js: 3ms, application-code: 199ms)
+2026-12-20T08:03:45.173Z WARN [Better Auth]: User not found
+ POST /api/auth/sign-in/email 401 in 159ms (next.js: 2ms, application-code: 157ms)

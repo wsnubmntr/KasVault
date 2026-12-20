@@ -1,0 +1,9 @@
+{"userId":"VKvnSy9Oq813noPlFjGecJTa1xQYuaVK","kasId":401,"rute":"GET /api/v1/kas/[id]","waktu":"2026-12-20T08:15:43.112Z","jenis":"akses_ditolak"}
+{"userId":"VKvnSy9Oq813noPlFjGecJTa1xQYuaVK","rute":"PATCH /api/v1/kas/[id]","waktu":"2026-12-20T08:15:43.211Z","jenis":"akses_ditolak"}
+{"email":"b***@contoh.test","rute":"/sign-in/email","waktu":"2026-12-20T08:15:58.377Z","jenis":"login_gagal"}
+{"email":"b***@contoh.test","rute":"/sign-in/email","waktu":"2026-12-20T08:15:58.621Z","jenis":"login_gagal"}
+{"email":"b***@contoh.test","rute":"/sign-in/email","waktu":"2026-12-20T08:15:58.875Z","jenis":"login_gagal"}
+{"email":"b***@contoh.test","rute":"/sign-in/email","waktu":"2026-12-20T08:15:59.071Z","jenis":"login_gagal"}
+{"email":"b***@contoh.test","rute":"/sign-in/email","waktu":"2026-12-20T08:15:59.270Z","jenis":"login_gagal"}
+{"email":"a***@contoh.test","rute":"/sign-in/email","waktu":"2026-12-20T08:16:42.240Z","jenis":"login_dibatasi"}
+{"email":"a***@contoh.test","rute":"/sign-in/email","waktu":"2026-12-20T08:16:43.751Z","jenis":"login_dibatasi"}

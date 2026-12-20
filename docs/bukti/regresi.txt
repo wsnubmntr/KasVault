@@ -1,0 +1,23 @@
+$ npx tsc --noEmit
+tsc 0
+
+$ npm run lint
+lint 0
+
+$ npx vitest run
+ Test Files  7 passed (7)
+      Tests  88 passed (88)
+vitest 0
+
+$ node --test tests/rbac.test.mjs
+ℹ pass 19
+ℹ fail 0
+node 0
+
+$ npx next build
+build 0
+
+$ git grep -nE "dangerouslySetInnerHTML|queryRawUnsafe|executeRawUnsafe" -- src lib
+(tidak ada hasil)
+
+Angka di akhir setiap perintah adalah kode keluarnya.

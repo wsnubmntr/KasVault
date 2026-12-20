@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { skemaId } from "@/lib/skema";
 
 type ProblemOptions = {
@@ -44,7 +45,12 @@ export function belumMasuk(): Response {
   });
 }
 
-export function aksesDitolak(detail: string): Response {
+export function aksesDitolak(
+  detail: string,
+  kejadian: { userId: string; rute: string }
+): Response {
+  catatKejadian("akses_ditolak", kejadian);
+
   return problem({
     status: 403,
     title: "Akses ditolak",

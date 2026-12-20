@@ -19,3 +19,6 @@ crypto-key.base64
 # File backup sementara
 *.backup
 *.backup.*
+
+# Cookie dan skrip lab keamanan Modul 11
+.lab/

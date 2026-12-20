@@ -79,7 +79,10 @@ export async function POST(request: Request) {
   }
 
   if (!boleh(sesi.user, "kas:buat")) {
-    return aksesDitolak("Hanya ADMIN yang dapat membuat Kas.");
+    return aksesDitolak("Hanya ADMIN yang dapat membuat Kas.", {
+      userId: sesi.user.id,
+      rute: "POST /api/v1/kas",
+    });
   }
 
   const hasil = await bacaJson(request, skemaKasBaru);

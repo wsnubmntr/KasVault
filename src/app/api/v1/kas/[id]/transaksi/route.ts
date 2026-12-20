@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/problem";
 import { skemaKueriKas } from "@/lib/skema";
 import { ambilSesi } from "@/lib/dal";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { cakupanKas } from "@/lib/otorisasi";
 
 type RouteContext = {
@@ -75,6 +76,11 @@ export async function GET(request: Request, context: RouteContext) {
     });
 
     if (!kas) {
+      catatKejadian("akses_ditolak", {
+        userId: sesi.user.id,
+        kasId: hasilId.data,
+        rute: "GET /api/v1/kas/[id]/transaksi",
+      });
       return problem({
         status: 404,
         title: "Kas tidak ditemukan",

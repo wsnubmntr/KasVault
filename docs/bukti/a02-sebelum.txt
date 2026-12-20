@@ -1,0 +1,6 @@
+HILANG content-security-policy
+HILANG x-content-type-options
+HILANG referrer-policy
+HILANG permissions-policy
+BOCOR  x-powered-by: Next.js
+kode keluar: 1
