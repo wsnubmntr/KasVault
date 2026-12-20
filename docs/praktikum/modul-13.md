@@ -127,8 +127,8 @@ Pengamanan workflow:
 
 | Bukti | Tautan |
 |---|---|
-| Run hijau | **belum diisi** |
-| Run merah yang disengaja | **belum diisi** |
+| Run hijau | [50632741335](https://github.com/wsnubmntr/KasVault/actions/runs/50632741335), commit `8aa67c7` |
+| Run merah yang disengaja | [50632998592](https://github.com/wsnubmntr/KasVault/actions/runs/50632998592), commit `0a83a2a`: status 503 pada `/api/health` diubah menjadi 500, sehingga unit test gagal |
 | Run hijau setelah perbaikan | **belum diisi** |
 | Aturan status check wajib pada `main` | **belum diisi** |
 
