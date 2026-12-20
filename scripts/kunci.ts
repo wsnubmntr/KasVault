@@ -3,16 +3,20 @@
 //   npx tsx scripts/kunci.ts rotasi            (juga untuk membuat kunci pertama)
 //   npx tsx scripts/kunci.ts cabut <kid>
 //   npx tsx scripts/kunci.ts musnahkan <kid>
+//   npx tsx scripts/kunci.ts bundel <berkas>   (isi KUNCI_BUNDEL untuk Vercel)
 import "dotenv/config";
+import { writeFileSync } from "node:fs";
 
 import {
   bacaDaftar,
+  buatBundel,
   cabutKunci,
   lokasiDariEnv,
   musnahkanKunciPrivat,
   rotasiKunci,
 } from "../src/lib/kripto/gudang-kunci";
 
+// Argumen kedua adalah kid, atau nama berkas untuk perintah bundel.
 const [perintah, kid = ""] = process.argv.slice(2);
 
 try {
@@ -32,8 +36,13 @@ try {
       musnahkanKunciPrivat(lokasi.direktori, kid);
       console.log(`Kunci privat dimusnahkan: ${kid}`);
       break;
+    case "bundel":
+      if (!kid) throw new Error("Sebutkan berkas tujuan di luar repositori.");
+      writeFileSync(kid, buatBundel(lokasi.direktori), { mode: 0o600 });
+      console.log(`Bundel ditulis ke ${kid}`);
+      break;
     default:
-      throw new Error("Perintah: daftar | rotasi | cabut <kid> | musnahkan <kid>");
+      throw new Error("Perintah: daftar | rotasi | cabut <kid> | musnahkan <kid> | bundel <berkas>");
   }
 
   console.table(

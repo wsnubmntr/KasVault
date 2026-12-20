@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { bacaJson, belumMasuk, problem } from "@/lib/api/problem";
 import { ambilSesi } from "@/lib/dal";
-import { daftarKunciPublik, lokasiDariEnv } from "@/lib/kripto/gudang-kunci";
+import { daftarAplikasi, daftarKunciPublik } from "@/lib/kripto/gudang-kunci";
 import { verifikasi } from "@/lib/kripto/tanda-tangan";
 
 const skemaDokumen = z.strictObject({
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const daftar = daftarKunciPublik(lokasiDariEnv().direktori);
+    const daftar = daftarKunciPublik(daftarAplikasi());
 
     return Response.json({ data: verifikasi(hasil.data, daftar) });
   } catch (error) {

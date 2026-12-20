@@ -94,6 +94,14 @@ model Verification {
   @@index([identifier])
 }
 
+// Hitungan batas permintaan: Better Auth (per IP) dan batas-login.ts (per akun).
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
 model KasAnggota {
   userId String
   kasId  Int

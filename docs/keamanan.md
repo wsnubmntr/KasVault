@@ -71,7 +71,7 @@ Dicatat: jenis kejadian, waktu ISO 8601, ID pengguna, ID objek bila sudah diketa
 
 - **Prisma (A03):** 3 temuan high pada `effect`, `@prisma/config`, dan `prisma` ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)) belum ditutup. Satu-satunya perbaikan dari npm memerlukan `--force` dan menurunkan Prisma ke versi 6.
 - **CSP:** masih memakai `'unsafe-inline'`, sehingga belum memblokir *inline event handler*. CSP berbasis nonce belum dipasang.
-- **Batas login:** hitungan disimpan di memori, sehingga hilang saat server dimulai ulang dan tidak dibagi antarserver.
+- **Batas login:** hitungan disimpan di tabel `RateLimit` sejak Modul 13, sehingga dibagi antarserver. Setiap percobaan login menambah satu penulisan ke basis data.
 - **Penguncian akun:** orang lain dapat membuat login suatu akun tertahan paling lama 60 detik dengan sengaja salah menebak.
 - **HTTPS:** hanya tersedia pada lingkungan `deploy/`, dengan sertifikat CA lokal. `npm run dev` tetap HTTP.
 - **Log:** penyimpanan terpusat dan peringatan otomatis hanya ada pada lingkungan `deploy/`, lihat [alerts-analysis.md](../security/alerts-analysis.md).

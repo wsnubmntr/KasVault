@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   cabutKunci,
+  bacaDaftar,
   daftarKunciPublik,
   kunciAktif,
   musnahkanKunciPrivat,
@@ -34,7 +35,7 @@ afterEach(() => {
 
 const terbitkan = () => tandaTangani(isi, kunciAktif({ direktori, sandi }));
 const periksa = (dokumen: ReturnType<typeof terbitkan>) =>
-  verifikasi(dokumen, daftarKunciPublik(direktori));
+  verifikasi(dokumen, daftarKunciPublik(bacaDaftar(direktori)));
 
 describe("tanda tangan laporan (Ed25519)", () => {
   beforeEach(() => {

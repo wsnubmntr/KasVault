@@ -1,14 +1,14 @@
 import { connection } from "next/server";
 
 import { problem } from "@/lib/api/problem";
-import { bacaDaftar, lokasiDariEnv } from "@/lib/kripto/gudang-kunci";
+import { daftarAplikasi } from "@/lib/kripto/gudang-kunci";
 
 // Kunci publik memang untuk dibagikan, agar laporan dapat diperiksa siapa pun.
 export async function GET() {
   await connection();
 
   try {
-    const daftar = bacaDaftar(lokasiDariEnv().direktori);
+    const daftar = daftarAplikasi();
 
     return Response.json({
       data: daftar.map(({ kid, status, publik, dibuat }) => ({

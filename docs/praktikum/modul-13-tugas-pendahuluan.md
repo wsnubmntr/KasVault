@@ -8,16 +8,17 @@ Repositori : https://github.com/wsnubmntr/KasVault
 
 | Nama | Kegunaan | Rahasia | Pengembangan | CI (GitHub Actions) | Produksi |
 |---|---|---|---|---|---|
-| `DATABASE_URL` | Koneksi aplikasi ke PostgreSQL | Ya | `.env` (PostgreSQL lokal). Uji: `.env.test` | Ditulis di `ci.yml`, karena basis datanya sekali pakai | Pengaturan Render, koneksi *pooled* Neon |
+| `DATABASE_URL` | Koneksi aplikasi ke PostgreSQL | Ya | `.env` (PostgreSQL lokal). Uji: `.env.test` | Ditulis di `ci.yml`, karena basis datanya sekali pakai | Pengaturan Vercel, koneksi *pooled* Neon |
 | `DATABASE_URL_UNPOOLED` | Koneksi langsung untuk migrasi | Ya | Tidak dipakai | Hanya di job migrasi produksi, dari environment secret GitHub | Tidak dipasang di aplikasi |
-| `BETTER_AUTH_SECRET` | Menandatangani cookie sesi | Ya | `.env` | Repository secret `AUTH_SECRET_CI` | Pengaturan Render, nilai baru yang dibuat acak |
-| `BETTER_AUTH_URL` | Alamat dasar aplikasi untuk autentikasi | Tidak | `http://localhost:3000` | `http://localhost:3100` (port Playwright) | Domain HTTPS Render |
-| `KUNCI_DIR` | Folder kunci tanda tangan laporan | Tidak, tetapi isinya rahasia | Folder di luar repositori | Tidak dipakai; uji membuat kunci sementara | Folder Secret Files Render |
-| `KUNCI_SANDI` | Membuka kunci privat yang terenkripsi | Ya | `.env` | Tidak dipakai | Pengaturan Render, nilai baru |
+| `BETTER_AUTH_SECRET` | Menandatangani cookie sesi | Ya | `.env` | Repository secret `AUTH_SECRET_CI` | Pengaturan Vercel, nilai baru yang dibuat acak |
+| `BETTER_AUTH_URL` | Alamat dasar aplikasi untuk autentikasi | Tidak | `http://localhost:3000` | `http://localhost:3100` (port Playwright) | Domain HTTPS Vercel |
+| `KUNCI_DIR` | Folder kunci tanda tangan laporan | Tidak, tetapi isinya rahasia | Folder di luar repositori | Tidak dipakai; uji membuat kunci sementara | Tidak dipakai, diganti `KUNCI_BUNDEL` |
+| `KUNCI_BUNDEL` | Kunci tanda tangan terenkripsi untuk platform tanpa penyimpanan berkas | Ya | Tidak dipakai | Tidak dipakai | Pengaturan Vercel |
+| `KUNCI_SANDI` | Membuka kunci privat yang terenkripsi | Ya | `.env` | Tidak dipakai | Pengaturan Vercel, nilai baru |
 | `KURS_API_URL`, `CUACA_API_URL` | Mengganti alamat API luar (opsional) | Tidak | Kosong, memakai nilai bawaan | Kosong; uji memakai tiruan | Kosong, memakai nilai bawaan |
 | `SANDI_UJI` | Kata sandi akun sintetis untuk pengujian | Ya | `.env.test` | Repository secret `SANDI_UJI` | Tidak boleh dipasang |
 | `POSTGRES_PASSWORD` | Kata sandi PostgreSQL pada docker compose | Ya | `.env` | Ditulis di `ci.yml`, sekali pakai | Tidak dipakai |
-| `NODE_ENV`, `PORT`, `HOSTNAME` | Mode, port, dan alamat server | Tidak | Diatur Next.js | Diatur Next.js | Ditulis di Dockerfile; `PORT` dapat ditimpa Render |
+| `NODE_ENV`, `PORT`, `HOSTNAME` | Mode, port, dan alamat server | Tidak | Diatur Next.js | Diatur Next.js | Diatur Vercel. Pada Docker ditulis di Dockerfile |
 
 Aturan yang berlaku untuk semua variabel:
 
@@ -31,38 +32,40 @@ Aturan yang berlaku untuk semua variabel:
 
 | Bagian | Pilihan |
 |---|---|
-| Platform | Render, paket Free, membangun `Dockerfile` dari repositori |
+| Platform | Vercel, paket Hobby, membangun dari repositori GitHub |
 | Basis data | Neon, paket Free, PostgreSQL 18 |
 | Health check | `/api/health` |
 | Migrasi | `prisma migrate deploy` dari job GitHub Actions setelah semua uji lulus |
-| Pemicu deployment | Push ke `main`, dengan pilihan *After CI Checks Pass* |
+| Pemicu deployment | Perubahan di `main`, yang hanya dapat masuk lewat pull request dengan CI lulus |
 
-**Alasan memilih Render**
+**Alasan memilih Vercel**
 
-1. **Image yang diuji sama jenisnya dengan yang dirilis.** KasVault sudah memiliki Dockerfile, dan Render memakainya langsung.
-2. **Batas percobaan login tersimpan di memori.** Cara ini membutuhkan satu proses yang terus berjalan, seperti pada Render. Pada platform serverless seperti Vercel, hitungannya dapat terpecah di beberapa instance.
-3. **Kunci tanda tangan laporan berupa berkas.** Render menyediakan Secret Files. Pada Vercel, kode pembaca kunci harus diubah lebih dulu.
-4. **HTTPS otomatis** dan permintaan HTTP dialihkan ke HTTPS.
+1. **Gratis tanpa kartu pembayaran.** Render sempat menjadi pilihan pertama karena dapat menjalankan Dockerfile, tetapi meminta kartu saat layanan dibuat.
+2. **Mendukung Next.js secara langsung**, tanpa pengaturan server sendiri.
+3. **HTTPS otomatis** dan permintaan HTTP dialihkan ke HTTPS.
+4. **Region Singapore tersedia**, sama dengan region Neon, sehingga kueri lebih cepat.
 
-**Alasan memilih Neon.** PostgreSQL gratis di Render kedaluwarsa 30 hari setelah dibuat, sehingga berisiko hilang sebelum penilaian akhir. Neon tidak memiliki batas itu dan menyediakan koneksi langsung untuk migrasi.
+Konsekuensinya, aplikasi dapat berjalan di beberapa instance dan tidak memiliki penyimpanan berkas tetap. Batas percobaan login harus disimpan di basis data, dan kunci tanda tangan laporan dibaca dari environment variable.
+
+**Alasan memilih Neon.** Neon menyediakan PostgreSQL 18 gratis, koneksi *pooled* yang cocok untuk platform serverless, dan koneksi langsung untuk migrasi.
 
 **Kuota yang paling mungkin terlampaui**
 
-| Layanan | Kuota gratis | Akibat bila habis atau tidak aktif |
+| Layanan | Kuota gratis per bulan | Akibat bila habis |
 |---|---|---|
-| Neon | **100 CU-jam per proyek per bulan**, tidur setelah 5 menit tidak aktif | Basis data berhenti sampai periode berikutnya |
+| Neon | **100 CU-jam per proyek**, tidur setelah 5 menit tidak aktif | Basis data berhenti sampai periode berikutnya |
 | Neon | Penyimpanan 1 GB per proyek | Jauh di atas kebutuhan KasVault |
-| Render | 750 jam instance per bulan, tidur setelah 15 menit tanpa trafik | Permintaan pertama setelah tidur menunggu sekitar 1 menit |
+| Vercel | 4 jam Active CPU | Fitur berhenti sampai 30 hari berlalu |
 
-Yang paling berisiko adalah jam komputasi Neon. Render memanggil `/api/health` setiap beberapa detik, dan endpoint itu memeriksa basis data. Akibatnya Neon tidak pernah tidur selama aplikasi menyala. Dengan ukuran terkecil 0,25 CU, 100 CU-jam cukup untuk 400 jam, sedangkan satu bulan penuh sekitar 720 jam.
+Yang paling berisiko adalah jam komputasi Neon. Dengan ukuran terkecil 0,25 CU, 100 CU-jam cukup untuk 400 jam, sedangkan satu bulan penuh sekitar 720 jam. Jika ada layanan yang memanggil `/api/health` terus-menerus, Neon tidak pernah tidur dan kuotanya habis sebelum akhir bulan.
 
-Pencegahannya: aplikasi dibiarkan tidur saat tidak dipakai, tidak memasang layanan ping agar selalu menyala, dan pemakaian di dashboard Neon diperiksa setiap minggu menjelang Final Project. Aplikasi dibuka beberapa menit sebelum demonstrasi agar sudah aktif.
+Pencegahannya: tidak memasang layanan ping, dan pemakaian di dashboard Neon diperiksa setiap minggu menjelang Final Project. Aplikasi dibuka beberapa menit sebelum demonstrasi agar basis datanya sudah aktif.
 
 **Memisahkan basis data produksi dari pratinjau**
 
-1. Basis data produksi berada di branch `production` Neon, dan hanya service produksi yang memiliki alamatnya.
-2. Deployment pratinjau dimatikan. Setiap pull request cukup diuji di CI dengan PostgreSQL sekali pakai.
-3. Bila pratinjau dibutuhkan, dibuat service terpisah dengan branch Neon `preview` dan secret sendiri.
+1. Basis data produksi berada di branch `production` Neon, dan hanya environment Production di Vercel yang memiliki alamatnya.
+2. Deployment pratinjau dimatikan lewat `vercel.json`. Setiap pull request cukup diuji di CI dengan PostgreSQL sekali pakai.
+3. Bila pratinjau dibutuhkan, dibuat branch Neon `preview`, dan alamatnya dipasang khusus untuk environment Preview.
 4. Alamat migrasi produksi disimpan sebagai environment secret `production` di GitHub yang hanya dapat dipakai dari branch `main`, sehingga pull request tidak dapat membacanya.
 
 ## 3. `migrate dev`, `migrate deploy`, dan `db push`
@@ -132,4 +135,4 @@ Pada KasVault, integration test dijalankan setelah migrasi uji karena membutuhka
 
 ## Catatan pemanfaatan AI
 
-Alat: Claude Code. Digunakan untuk mencari acuan di Modul 13 dan dokumentasi resmi, memberi saran, menjelaskan alasan, dan menyusun draf jawaban nomor 1 sampai 5. Daftar variabel nomor 1 dicocokkan dengan pemakaian `process.env` di kode, dan kuota nomor 2 dicocokkan dengan dokumentasi Render dan Neon pada 20 Desember 2026.
+Alat: Claude Code. Digunakan untuk mencari acuan di Modul 13 dan dokumentasi resmi, memberi saran, menjelaskan alasan, dan menyusun draf jawaban nomor 1 sampai 5. Daftar variabel nomor 1 dicocokkan dengan pemakaian `process.env` di kode, dan kuota nomor 2 dicocokkan dengan dokumentasi Vercel dan Neon pada 20 Desember 2026.

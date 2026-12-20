@@ -33,6 +33,10 @@ const skemaDaftar = z.array(
 
 type Catatan = z.infer<typeof skemaDaftar>[number];
 
+// Untuk platform tanpa penyimpanan berkas: daftar kunci dan kunci privat aktif,
+// yang tetap terenkripsi dengan KUNCI_SANDI, dalam satu environment variable.
+const skemaBundel = z.strictObject({ daftar: skemaDaftar, privat: z.string() });
+
 export type LokasiKunci = { direktori: string; sandi: string };
 
 export function lokasiDariEnv(): LokasiKunci {
@@ -66,29 +70,74 @@ function simpanDaftar(direktori: string, daftar: Catatan[]) {
   renameSync(sementara, berkasDaftar(direktori));
 }
 
-export function daftarKunciPublik(direktori: string): KunciPublik[] {
-  return bacaDaftar(direktori).map(({ kid, status, publik }) => ({
+export function daftarKunciPublik(daftar: Catatan[]): KunciPublik[] {
+  return daftar.map(({ kid, status, publik }) => ({
     kid,
     status,
     publik: createPublicKey(publik),
   }));
 }
 
-export function kunciAktif({ direktori, sandi }: LokasiKunci): {
-  kid: string;
-  privat: KeyObject;
-} {
-  const aktif = bacaDaftar(direktori).find(({ status }) => status === "aktif");
+export type KunciAktif = { kid: string; privat: KeyObject };
+
+function cariAktif(daftar: Catatan[]): Catatan {
+  const aktif = daftar.find(({ status }) => status === "aktif");
 
   if (!aktif) {
     throw new Error("Tidak ada kunci aktif.");
   }
 
+  return aktif;
+}
+
+export function kunciAktif({ direktori, sandi }: LokasiKunci): KunciAktif {
+  const { kid } = cariAktif(bacaDaftar(direktori));
+
   return {
-    kid: aktif.kid,
+    kid,
     privat: createPrivateKey({
-      key: readFileSync(berkasPrivat(direktori, aktif.kid)),
+      key: readFileSync(berkasPrivat(direktori, kid)),
       passphrase: sandi,
+    }),
+  };
+}
+
+export function buatBundel(direktori: string): string {
+  const daftar = bacaDaftar(direktori);
+  const privat = readFileSync(
+    berkasPrivat(direktori, cariAktif(daftar).kid),
+    "utf8"
+  );
+
+  return Buffer.from(JSON.stringify({ daftar, privat })).toString("base64");
+}
+
+function bacaBundel() {
+  const bundel = process.env.KUNCI_BUNDEL;
+
+  return bundel
+    ? skemaBundel.parse(
+        JSON.parse(Buffer.from(bundel, "base64").toString("utf8"))
+      )
+    : null;
+}
+
+// Dipakai aplikasi: KUNCI_BUNDEL bila diisi, selain itu berkas di KUNCI_DIR.
+export const daftarAplikasi = (): Catatan[] =>
+  bacaBundel()?.daftar ?? bacaDaftar(lokasiDariEnv().direktori);
+
+export function kunciAktifAplikasi(): KunciAktif {
+  const bundel = bacaBundel();
+
+  if (!bundel) {
+    return kunciAktif(lokasiDariEnv());
+  }
+
+  return {
+    kid: cariAktif(bundel.daftar).kid,
+    privat: createPrivateKey({
+      key: bundel.privat,
+      passphrase: process.env.KUNCI_SANDI ?? "",
     }),
   };
 }
