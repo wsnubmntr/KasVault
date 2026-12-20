@@ -1,13 +1,15 @@
 openapi: 3.1.0
 info:
   title: KasVault API
-  version: 1.0.0
+  version: 1.1.0
   description: |
-    OpenAPI documentation for the implemented KasVault v1 Kas and Cuaca endpoints.
+    OpenAPI documentation for the implemented KasVault v1 endpoints.
     Decimal values are represented as JSON strings to preserve precision.
 servers:
   - url: http://localhost:3000
     description: Local development server
+  - url: https://localhost
+    description: Hardened environment (deploy/compose.yml)
 security:
   - cookieAuth: []
 tags:
@@ -15,6 +17,10 @@ tags:
     description: Kas and its related transactions
   - name: Pengguna
     description: Registered users
+  - name: Laporan
+    description: Digitally signed Kas reports
+  - name: Kurs
+    description: Exchange rates for foreign-currency transactions
   - name: Cuaca
     description: Current campus weather information
 paths:
@@ -300,6 +306,119 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /api/v1/kas/{id}/laporan:
+    get:
+      operationId: getLaporanKas
+      summary: Download a signed Kas report
+      description: |
+        Returns the Kas balance and transactions signed with Ed25519. Only the
+        caller's own Kas are available; ADMIN may download any Kas.
+      tags:
+        - Laporan
+      parameters:
+        - $ref: '#/components/parameters/KasId'
+      responses:
+        '200':
+          description: Signed report, sent as a file attachment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LaporanBertandaTangan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/laporan/verifikasi:
+    post:
+      operationId: verifikasiLaporan
+      summary: Verify a signed report
+      description: |
+        A report that fails verification is a normal result (200 with
+        `sah: false`). 422 means the document itself is malformed.
+      tags:
+        - Laporan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LaporanBertandaTangan'
+      responses:
+        '200':
+          description: Verification result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HasilVerifikasi'
+              examples:
+                sah:
+                  value: { data: { sah: true, kid: 0123456789abcdef, statusKunci: aktif } }
+                diubah:
+                  value: { data: { sah: false, alasan: tanda-tangan-salah } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/kunci-publik:
+    get:
+      operationId: listKunciPublik
+      security: []
+      summary: List report verification keys
+      description: Public keys only. Private keys are never returned.
+      tags:
+        - Laporan
+      responses:
+        '200':
+          description: All known public keys and their status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KunciPublikCollection'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/kurs:
+    get:
+      operationId: getKurs
+      summary: Get an exchange rate to IDR
+      description: |
+        Daily reference rate from the Frankfurter service, cached for one hour.
+        Used by the transaction form to convert foreign-currency income.
+      tags:
+        - Kurs
+      parameters:
+        - name: dari
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [USD, EUR, SGD, JPY]
+      responses:
+        '200':
+          description: Latest available rate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KursResponse'
+              example:
+                data: { dari: USD, ke: IDR, kurs: 18420, tanggal: '2026-12-18' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -382,6 +501,88 @@ components:
             temperature_2m:
               type: number
               description: Current campus air temperature in degrees Celsius.
+    LaporanBertandaTangan:
+      type: object
+      required: [versi, algoritma, kid, isi, tandaTangan]
+      properties:
+        versi:
+          const: 1
+        algoritma:
+          const: Ed25519
+        kid:
+          type: string
+          pattern: '^[0-9a-f]{16}$'
+          description: First 16 hex digits of the SHA-256 of the public key.
+        isi:
+          type: object
+          description: Report content (Kas, totals, and transactions).
+          additionalProperties: true
+        tandaTangan:
+          type: string
+          minLength: 88
+          maxLength: 88
+          description: Base64 Ed25519 signature over the canonical content.
+      additionalProperties: false
+    HasilVerifikasi:
+      type: object
+      required: [data]
+      properties:
+        data:
+          oneOf:
+            - type: object
+              required: [sah, kid, statusKunci]
+              properties:
+                sah:
+                  const: true
+                kid:
+                  type: string
+                statusKunci:
+                  enum: [aktif, pensiun]
+            - type: object
+              required: [sah, alasan]
+              properties:
+                sah:
+                  const: false
+                alasan:
+                  enum: [kunci-tidak-dikenal, kunci-dicabut, tanda-tangan-salah]
+    KunciPublikCollection:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [kid, status, publik, dibuat]
+            properties:
+              kid:
+                type: string
+              status:
+                enum: [aktif, pensiun, dicabut]
+              publik:
+                type: string
+                description: SPKI public key in PEM format.
+              dibuat:
+                type: string
+                format: date-time
+    KursResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [dari, ke, kurs, tanggal]
+          properties:
+            dari:
+              enum: [USD, EUR, SGD, JPY]
+            ke:
+              const: IDR
+            kurs:
+              type: number
+              exclusiveMinimum: 0
+            tanggal:
+              type: string
+              format: date
     KasCreate:
       type: object
       additionalProperties: false
@@ -701,7 +902,7 @@ components:
             status: 500
             detail: Operasi kas tidak dapat diproses.
     ServiceUnavailable:
-      description: Campus weather data is temporarily unavailable.
+      description: A required service (weather, exchange rate, or signing key) is temporarily unavailable.
       content:
         application/problem+json:
           schema:

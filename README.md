@@ -27,6 +27,11 @@ Akun demo diganti dengan Better Auth 1.7.30: pendaftaran, sesi di PostgreSQL, pe
 ### Modul 11
 Laboratorium keamanan OWASP Top 10:2025: security headers dan CSP, pembatasan percobaan login, log keamanan, dan bukti uji di `docs/bukti/`.
 
+### Versi 0.3
+- Laporan Kas bertanda tangan digital dan halaman verifikasinya.
+- Konversi mata uang asing pada formulir transaksi, misalnya untuk dana sponsor.
+- Lingkungan aman dengan HTTPS, firewall, segmentasi jaringan, log terpusat, deteksi serangan, dan cadangan terenkripsi.
+
 ## Fitur Utama
 
 1. **Dashboard Keuangan**  
@@ -50,7 +55,13 @@ Laboratorium keamanan OWASP Top 10:2025: security headers dan CSP, pembatasan pe
 7. **Autentikasi**  
    Menyediakan halaman login dan logout dengan cookie sesi HTTP-only.
 
-8. **Tampilan Responsif**  
+8. **Laporan Bertanda Tangan**  
+   Anggota mengunduh laporan Kas dari halaman Kas, lalu siapa pun yang memiliki akun dapat memeriksa keasliannya di halaman Verifikasi.
+
+9. **Konversi Mata Uang**  
+   Mengisi nominal rupiah dari USD, EUR, SGD, atau JPY dengan kurs harian.
+
+10. **Tampilan Responsif**  
    Menggunakan Tailwind CSS dengan pendekatan responsif untuk berbagai ukuran layar.
 
 ## Teknologi yang Digunakan
@@ -67,6 +78,28 @@ Laboratorium keamanan OWASP Top 10:2025: security headers dan CSP, pembatasan pe
 | Zod 4 | Validasi input |
 | Node.js | Runtime JavaScript |
 | Docker | Menjalankan PostgreSQL dalam container |
+
+## Arsitektur dan Integrasi
+
+```mermaid
+flowchart LR
+  B[Browser] --> P[proxy.ts: pengalihan ke /masuk]
+  P --> H[Halaman dan Server Action]
+  P --> R["Endpoint /api/v1"]
+  H --> O[Sesi dan otorisasi: dal.ts, otorisasi.ts]
+  R --> O
+  O --> D[(PostgreSQL lewat Prisma)]
+  R --> K[Kunci tanda tangan]
+  R --> F[Frankfurter: kurs]
+  R --> C[Open-Meteo: cuaca kampus]
+```
+
+| Layanan | Dipakai untuk | Bila gagal |
+|---|---|---|
+| [Frankfurter](https://frankfurter.dev) | Kurs pada formulir transaksi, lewat `GET /api/v1/kurs` | Batas waktu 5 detik, lalu 503. Formulir menampilkan pesan dan nominal tetap dapat diisi sendiri |
+| [Open-Meteo](https://open-meteo.com) | Suhu kampus di dashboard | 503, bagian lain tetap tampil |
+
+Keduanya tidak memerlukan API key. Kontrak semua endpoint ada di [docs/api/openapi.yaml](docs/api/openapi.yaml).
 
 ## Struktur Database
 
@@ -152,6 +185,14 @@ Keterangan:
 - `DATABASE_URL` digunakan untuk koneksi PostgreSQL.
 - `BETTER_AUTH_SECRET` adalah nilai acak minimal 32 karakter, misalnya dari `openssl rand -base64 32`.
 - `BETTER_AUTH_URL` adalah alamat aplikasi.
+- `KUNCI_DIR` adalah folder kunci tanda tangan di luar repositori, misalnya `C:\Users\NAMA\.kasvault-secrets\kunci`.
+- `KUNCI_SANDI` adalah sandi kunci itu, minimal 16 karakter.
+
+Tanpa `KUNCI_DIR` dan `KUNCI_SANDI`, aplikasi tetap berjalan tetapi laporan tidak dapat diunduh (503). Buat kunci pertama dengan:
+
+```bash
+npx tsx scripts/kunci.ts rotasi
+```
 
 Gunakan nilai konfigurasi lokal yang sesuai. Jangan menyimpan kredensial asli ke repository GitHub.
 
@@ -221,7 +262,26 @@ npm run start
 
 Pastikan port yang digunakan tersedia dan database tetap berjalan.
 
+### Lingkungan aman
+
+Menjalankan KasVault di balik HTTPS dan firewall. Rahasia dan sertifikat dibuat otomatis di luar repositori.
+
+```bash
+npx tsx deploy/kelola.ts naik
+```
+
+Buka `https://localhost`. Penjelasan, demo serangan, dan pemulihannya ada di [docs/siber/LAPORAN.md](docs/siber/LAPORAN.md).
+
 ## Pengujian
+
+Uji otomatis memerlukan `.env.test` yang mengarah ke basis data `produk_test`:
+
+```bash
+npm run test:run
+node --test tests/rbac.test.mjs
+```
+
+Hasil dan skenarionya ada di [docs/milestone-03/PENGUJIAN.md](docs/milestone-03/PENGUJIAN.md).
 
 ### 1. Pemeriksaan TypeScript
 
@@ -267,7 +327,9 @@ KasVault menggunakan validasi sisi server, Better Auth dengan hash kata sandi sc
 
 Sesi disimpan di PostgreSQL sehingga tetap berlaku setelah server dimulai ulang dan dapat dicabut.
 
-Komponen kriptografi AES-256-GCM dikembangkan secara terpisah pada folder `security/crypto/`. Komponen tersebut menggunakan authentication tag untuk memeriksa integritas data. Implementasinya belum terintegrasi langsung dengan penyimpanan transaksi PostgreSQL.
+Laporan Kas ditandatangani dengan Ed25519, dan cadangan basis data dienkripsi dengan X25519 serta AES-256-GCM. Rinciannya ada di [docs/kriptografi/ALUR-KUNCI-PUBLIK.md](docs/kriptografi/ALUR-KUNCI-PUBLIK.md).
+
+Komponen kriptografi AES-256-GCM awal dikembangkan secara terpisah pada folder `security/crypto/`. Komponen tersebut menggunakan authentication tag untuk memeriksa integritas data. Implementasinya belum terintegrasi langsung dengan penyimpanan transaksi PostgreSQL.
 
 Karena itu, KasVault versi ini belum mengklaim seluruh data transaksi telah dienkripsi menggunakan AES-256-GCM.
 

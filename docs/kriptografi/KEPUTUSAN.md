@@ -65,3 +65,71 @@ Field IV, AAD, tag, dan ciphertext direpresentasikan dalam Base64 agar dapat dis
 ## 7. Batasan Implementasi
 
 Implementasi ini merupakan komponen kriptografi yang diuji secara terpisah. Keberhasilan pengujian belum membuktikan bahwa seluruh data transaksi pada aplikasi KasVault sudah dienkripsi saat disimpan di database atau ketika dikirim melalui jaringan.
+
+## 8. Kebutuhan Kunci Publik (Tugas 3)
+
+| Kebutuhan | Penjelasan |
+|---|---|
+| Keaslian laporan | Anggota perlu memastikan laporan Kas berasal dari KasVault dan belum diubah setelah diunduh. |
+| Pemeriksa tidak memegang rahasia | Orang yang memeriksa laporan tidak boleh mampu membuat laporan palsu. |
+| Kerahasiaan cadangan | Cadangan memuat email, hash kata sandi, dan seluruh transaksi. Server yang diretas tidak boleh dapat membuka cadangan lama. |
+| Kunci dapat diganti | Penggantian kunci tidak boleh membatalkan laporan lama yang sah. |
+
+## 9. Alternatif Tanda Tangan Laporan
+
+| Kriteria | HMAC-SHA-256 | RSA-PSS 3072 | Ed25519 (dipilih) |
+|---|---|---|---|
+| Pemeriksa tidak dapat memalsukan | Tidak, kuncinya sama | Ya | Ya |
+| Bukti asal untuk pihak luar | Tidak | Ya | Ya |
+| Ukuran tanda tangan | 32 byte | 384 byte | 64 byte |
+| Ukuran kunci publik | Tidak ada | 384 byte (modulus) | 32 byte |
+| Risiko salah parameter | Rendah | Sedang: padding, salt, dan hash harus dipilih | Rendah: tanpa parameter |
+| Tersedia di `node:crypto` | Ya | Ya | Ya |
+
+**Keputusan:** Ed25519. HMAC gugur karena setiap pemeriksa juga dapat membuat laporan palsu. RSA-PSS memenuhi kebutuhan, tetapi ukurannya lebih besar dan parameternya lebih mudah salah, tanpa manfaat tambahan bagi KasVault.
+
+## 10. Alternatif Enkripsi Cadangan
+
+| Kriteria | AES-256-GCM dengan satu kunci di server | RSA-OAEP dan AES-GCM | X25519, HKDF, dan AES-256-GCM (dipilih) |
+|---|---|---|---|
+| Server yang diretas dapat membuka cadangan lama | Ya | Tidak | Tidak |
+| Kunci data berbeda tiap cadangan | Harus diatur sendiri | Ya | Ya, dari kunci sementara |
+| Perubahan berkas terdeteksi | Ya | Ya | Ya |
+| Ukuran kunci | 32 byte | Minimal 3072 bit | 32 byte |
+
+**Keputusan:** X25519, HKDF-SHA-256, dan AES-256-GCM. Komponen AES-256-GCM dari Tugas sebelumnya tetap menjadi acuan mekanisme AEAD.
+
+## 11. Alternatif Penyimpanan Kunci
+
+| Kriteria | Kunci langsung di `.env` | Berkas PKCS#8 terenkripsi di luar repositori (dipilih) | KMS awan |
+|---|---|---|---|
+| Risiko ikut ter-commit | Tinggi | Rendah | Sangat rendah |
+| Kunci tetap terlindungi bila foldernya bocor | Tidak | Ya, selama `KUNCI_SANDI` tidak ikut bocor | Ya |
+| Rotasi dengan beberapa kunci sekaligus | Sulit | Ya, lewat `daftar.json` | Ya |
+| Biaya dan ketergantungan | Tidak ada | Tidak ada | Perlu akun dan internet |
+
+**Keputusan:** berkas terenkripsi di luar repositori. KMS lebih kuat dan layak dipakai saat KasVault di-deploy untuk organisasi nyata.
+
+## 12. Siklus Hidup Kunci Tanda Tangan
+
+| Tahap | Aturan | Cara |
+|---|---|---|
+| Pembuatan | Dibuat oleh `node:crypto`; ID kunci adalah 16 digit pertama SHA-256 kunci publik | `npx tsx scripts/kunci.ts rotasi` |
+| Penyimpanan | Privat terenkripsi di `KUNCI_DIR`; di container dipasang hanya-baca | Lihat `deploy/compose.yml` |
+| Pemakaian | Hanya kunci berstatus **aktif** yang menandatangani | `kunciAktif()` |
+| Rotasi | Setiap pergantian pengurus atau paling lama 12 bulan. Kunci lama menjadi **pensiun**; laporan lamanya tetap sah | `npx tsx scripts/kunci.ts rotasi` |
+| Pencabutan | Bila kunci diduga bocor. Semua laporan dari kunci itu ditolak dan perlu diterbitkan ulang | `npx tsx scripts/kunci.ts cabut <kid>` |
+| Pemusnahan | Berkas privat dihapus setelah kunci pensiun. Kunci publik disimpan untuk memeriksa laporan lama | `npx tsx scripts/kunci.ts musnahkan <kid>` |
+
+Bukti menjalankan siklus ini ada di [bukti-siklus-kunci.txt](bukti-siklus-kunci.txt).
+
+Kunci cadangan diganti dengan membuat pasangan baru. Kunci privat lama disimpan sampai cadangan terakhir yang memakainya dihapus, lalu dimusnahkan.
+
+## 13. Batasan Kunci Publik
+
+- Tanda tangan membuktikan laporan diterbitkan server KasVault, bukan bahwa angka yang dicatat bendahara benar.
+- Server yang diretas saat berjalan dapat memakai kunci aktif untuk menandatangani laporan palsu. Tanggapannya adalah pencabutan kunci.
+- Pencabutan menolak semua laporan dari kunci itu, termasuk yang terbit sebelum kebocoran, karena belum ada cap waktu dari pihak ketiga.
+- Cadangan terenkripsi tidak membuktikan siapa pembuatnya. Siapa pun yang memegang kunci publik cadangan dapat membuat berkas yang lolos dekripsi, sehingga tempat penyimpanannya tetap harus dijaga.
+- Penghapusan berkas kunci tidak menjamin data hilang dari SSD atau salinan sistem. Perlindungannya adalah enkripsi dengan `KUNCI_SANDI`.
+- Data di PostgreSQL yang sedang dipakai aplikasi belum dienkripsi per kolom.

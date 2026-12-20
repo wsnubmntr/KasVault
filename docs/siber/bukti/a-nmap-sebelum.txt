@@ -1,0 +1,15 @@
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 09:24 +0000
+Nmap scan report for laptop (192.168.65.254)
+Host is up (0.0058s latency).
+Other addresses for laptop (not scanned): fdc4:f303:9324::254
+
+PORT     STATE  SERVICE
+22/tcp   closed ssh
+80/tcp   closed http
+443/tcp  closed https
+3000/tcp open   ppp
+5432/tcp open   postgresql
+5514/tcp closed unknown
+8080/tcp closed http-proxy
+
+Nmap done: 1 IP address (1 host up) scanned in 0.10 seconds

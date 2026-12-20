@@ -11,6 +11,7 @@ const menu = [
   { label: "Kas", href: "/kas" },
   { label: "Transaksi", href: "/transaksi" },
   { label: "Tujuan Keuangan", href: "/tujuan" },
+  { label: "Verifikasi", href: "/verifikasi" },
   { label: "Tentang", href: "/tentang" },
 ];
 

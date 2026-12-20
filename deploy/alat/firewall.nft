@@ -1,0 +1,26 @@
+# Firewall gerbang: tolak semua, kecuali yang tercantum.
+table inet kasvault {
+  # Isi saat insiden: nft add element inet kasvault blokir { <ip> }
+  set blokir {
+    type ipv4_addr
+    flags timeout
+  }
+
+  chain masuk {
+    type filter hook input priority filter; policy drop;
+
+    ip saddr @blokir counter drop
+    iif "lo" accept
+    ct state established,related accept
+    ct state invalid drop
+    tcp dport { 80, 443 } ct state new accept
+  }
+
+  chain keluar {
+    type filter hook output priority filter; policy drop;
+
+    oif "lo" accept
+    ct state established,related accept
+    tcp dport 3000 ct state new accept
+  }
+}

@@ -5,7 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 
 import { prisma } from "../../lib/prisma";
 import { bolehMencobaLogin, hapusHitunganLogin } from "./batas-login";
-import { catatKejadian, samarkanEmail } from "./log-keamanan";
+import { alamatKlien, catatKejadian, samarkanEmail } from "./log-keamanan";
 
 const RUTE_LOGIN = "/sign-in/email";
 
@@ -76,6 +76,7 @@ export const auth = betterAuth({
       if (!bolehMencobaLogin(email)) {
         catatKejadian("login_dibatasi", {
           email: samarkanEmail(email),
+          ip: alamatKlien(ctx.headers),
           rute: ctx.path,
         });
 
@@ -92,10 +93,16 @@ export const auth = betterAuth({
       if (isAPIError(ctx.context.returned)) {
         catatKejadian("login_gagal", {
           email: samarkanEmail(email),
+          ip: alamatKlien(ctx.headers),
           rute: ctx.path,
         });
       } else {
         hapusHitunganLogin(email);
+        catatKejadian("login_berhasil", {
+          email: samarkanEmail(email),
+          ip: alamatKlien(ctx.headers),
+          rute: ctx.path,
+        });
       }
     }),
   },

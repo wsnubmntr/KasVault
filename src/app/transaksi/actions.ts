@@ -106,6 +106,8 @@ export async function tambahTransaksiAction(
     };
   }
 
+  catatKejadian("data_diubah", { userId: sesi.user.id, aksi: "buat-transaksi", kasId, rute: "tambahTransaksiAction" });
+
   revalidatePath("/transaksi");
   revalidatePath("/kas");
   revalidatePath("/");
@@ -195,6 +197,8 @@ export async function ubahTransaksiAction(
     };
   }
 
+  catatKejadian("data_diubah", { userId: sesi.user.id, aksi: "ubah-transaksi", transaksiId: id, rute: "ubahTransaksiAction" });
+
   revalidatePath("/transaksi");
   revalidatePath("/kas");
   revalidatePath("/");
@@ -251,6 +255,8 @@ export async function hapusTransaksiAction(
       pesan: "Transaksi gagal dihapus. Silakan coba lagi.",
     };
   }
+
+  catatKejadian("data_diubah", { userId: sesi.user.id, aksi: "hapus-transaksi", transaksiId: id, rute: "hapusTransaksiAction" });
 
   revalidatePath("/transaksi");
   revalidatePath("/kas");

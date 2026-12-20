@@ -47,3 +47,17 @@ Setiap implementasi dan hasil pengujian diperiksa kembali secara langsung. Infor
 ## Tanggal
 
 7 November 2026
+
+## Tugas 3 - 20 Desember 2026
+
+**Alat:** Claude Code (Claude Opus 5.5).
+
+**Bentuk bantuan:** AI menulis sebagian besar kode, skrip, dan dokumen berikut berdasarkan ketentuan tugas, lalu menjalankan pengujiannya.
+
+- Kriptografi: tanda tangan laporan, siklus hidup kunci, enkripsi cadangan, dan dokumen keputusannya.
+- Pengembangan web: endpoint laporan, verifikasi, kunci publik, dan kurs, beserta halaman, tes, dan kontrak API.
+- Keamanan siber: lingkungan `deploy/`, aturan deteksi, skenario serangan terkendali, playbook, dan simulasi insiden.
+
+**Pemeriksaan:** Vitest 114 lulus, tes peran 19 lulus, build berhasil, dan simulasi insiden diulang dari lingkungan kosong. Keluaran aslinya disimpan di `docs/bukti/`, `docs/siber/bukti/`, dan `docs/kriptografi/`.
+
+**Data:** hanya akun sintetis `contoh.test`. Kunci, sandi, dan token tidak dimasukkan ke repositori.

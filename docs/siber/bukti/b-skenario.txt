@@ -1,0 +1,10 @@
+# npx tsx deploy/uji.ts wajar
+N1 salah ketik tiga kali: 401 401 401 200
+N2 pencarian wajar: 200 200 200 200 200
+N3 admin membuka semua Kas: 200 200 200 200 200 200 200
+
+# npx tsx deploy/uji.ts serang
+S1 tebak sandi: 401 401 401 401 401 429
+S2 tebakan berhasil: 401 401 401 401 200
+S3 enumerasi Kas: 404 404 404 404 404 404
+S4 payload injeksi: 200 200 200

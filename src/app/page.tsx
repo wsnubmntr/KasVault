@@ -126,6 +126,14 @@ async function DashboardContent() {
               Tujuan Keuangan
             </Link>
 
+            <Link
+              href="/verifikasi"
+              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-600 transition hover:bg-slate-100"
+            >
+              <span aria-hidden="true">✓</span>
+              Verifikasi Laporan
+            </Link>
+
             <a
               href="#riwayat"
               className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-600 transition hover:bg-slate-100"

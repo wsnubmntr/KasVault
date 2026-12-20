@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/problem";
 import { skemaKasBaru, skemaKueriKas } from "@/lib/skema";
 import { ambilSesi } from "@/lib/dal";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { boleh, cakupanKas } from "@/lib/otorisasi";
 
 export async function GET(request: Request) {
@@ -95,6 +96,8 @@ export async function POST(request: Request) {
     const kas = await prisma.kas.create({
       data: hasil.data,
     });
+
+    catatKejadian("data_diubah", { userId: sesi.user.id, aksi: "buat-kas", kasId: kas.id, rute: "POST /api/v1/kas" });
 
     return Response.json(
       {

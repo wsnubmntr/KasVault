@@ -1,6 +1,12 @@
 import "server-only";
 
-type Jenis = "akses_ditolak" | "login_gagal" | "login_dibatasi";
+type Jenis =
+  | "akses_ditolak"
+  | "login_gagal"
+  | "login_dibatasi"
+  | "login_berhasil"
+  | "data_diubah"
+  | "laporan_diterbitkan";
 type Nilai = string | number;
 
 // Satu kejadian menjadi satu baris JSON. JSON.stringify meng-escape baris baru,
@@ -10,6 +16,14 @@ export function catatKejadian(jenis: Jenis, data: Record<string, Nilai>) {
   console.warn(
     JSON.stringify({ ...data, waktu: new Date().toISOString(), jenis })
   );
+}
+
+// Alamat klien dari reverse proxy. Nginx menimpa header ini, sehingga nilainya
+// tidak dapat dipalsukan selama aplikasi hanya dapat dicapai lewat Nginx.
+export function alamatKlien(headers: Headers | undefined): string {
+  const alamat = headers?.get("x-forwarded-for")?.split(",")[0].trim() ?? "";
+
+  return /^[0-9a-f.:]{2,45}$/i.test(alamat) ? alamat : "-";
 }
 
 // ani@contoh.test menjadi a***@contoh.test. Masukan yang bukan email disamarkan

@@ -9,3 +9,8 @@ evidence
 tests
 security
 docs
+deploy
+.agents
+.claude
+.windsurf
+generated
