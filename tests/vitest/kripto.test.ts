@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from "node:crypto";
+import { createPublicKey, generateKeyPairSync } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,12 @@ import {
   rotasiKunci,
 } from "@/lib/kripto/gudang-kunci";
 import { dekripsiHibrida, enkripsiHibrida } from "@/lib/kripto/hibrida";
+import {
+  bukaCadangan,
+  daftarKunciCadangan,
+  musnahkanKunciCadangan,
+  rotasiKunciCadangan,
+} from "@/lib/kripto/kunci-cadangan";
 import { kanonis, tandaTangani, verifikasi } from "@/lib/kripto/tanda-tangan";
 
 let direktori = "";
@@ -167,6 +173,68 @@ describe("enkripsi hibrida cadangan (X25519, HKDF, AES-256-GCM)", () => {
         enkripsiHibrida(data, penerima.publicKey)
       )
     ).toBe(false);
+  });
+});
+
+describe("pengelolaan kunci cadangan", () => {
+  const data = Buffer.from("isi cadangan basis data");
+  const cadangkan = () =>
+    enkripsiHibrida(
+      data,
+      createPublicKey(readFileSync(join(direktori, "publik.pem")))
+    );
+
+  it("cadangan lama tetap terbuka setelah rotasi, cadangan baru memakai kunci baru", () => {
+    const kidLama = rotasiKunciCadangan(direktori, sandi);
+    const lama = cadangkan();
+    const kidBaru = rotasiKunciCadangan(direktori, sandi);
+    const baru = cadangkan();
+
+    expect(daftarKunciCadangan(direktori, sandi)).toEqual([
+      { kid: kidBaru, status: "aktif" },
+      { kid: kidLama, status: "arsip" },
+    ]);
+    expect(bukaCadangan(direktori, sandi, lama)).toEqual({
+      kid: kidLama,
+      isi: data,
+    });
+    expect(bukaCadangan(direktori, sandi, baru).kid).toBe(kidBaru);
+  });
+
+  it("setelah kunci dimusnahkan, hanya cadangan lamanya yang tidak terbuka", () => {
+    const kidLama = rotasiKunciCadangan(direktori, sandi);
+    const lama = cadangkan();
+    rotasiKunciCadangan(direktori, sandi);
+    const baru = cadangkan();
+    musnahkanKunciCadangan(direktori, kidLama);
+
+    expect(() => bukaCadangan(direktori, sandi, lama)).toThrow(
+      "Cadangan tidak dapat dibuka"
+    );
+    expect(bukaCadangan(direktori, sandi, baru).isi).toEqual(data);
+  });
+
+  it("menolak memusnahkan kunci aktif dan ID yang bukan ID kunci", () => {
+    const kid = rotasiKunciCadangan(direktori, sandi);
+
+    expect(() => musnahkanKunciCadangan(direktori, kid)).toThrow("dirotasi");
+    expect(() =>
+      musnahkanKunciCadangan(direktori, "../privat")
+    ).toThrow("dirotasi");
+    expect(existsSync(join(direktori, "privat.pem"))).toBe(true);
+  });
+
+  it("menolak sandi yang salah dan cadangan yang rusak", () => {
+    rotasiKunciCadangan(direktori, sandi);
+    const paket = cadangkan();
+
+    expect(() =>
+      bukaCadangan(direktori, "sandi-yang-salah-sekali", paket)
+    ).toThrow();
+    paket[paket.length - 1] ^= 1;
+    expect(() => bukaCadangan(direktori, sandi, paket)).toThrow(
+      "Cadangan tidak dapat dibuka"
+    );
   });
 });
 

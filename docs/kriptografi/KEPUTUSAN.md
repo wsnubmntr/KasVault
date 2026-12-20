@@ -110,7 +110,9 @@ Implementasi ini merupakan komponen kriptografi yang diuji secara terpisah. Kebe
 
 **Keputusan:** berkas terenkripsi di luar repositori. KMS lebih kuat dan layak dipakai saat KasVault di-deploy untuk organisasi nyata.
 
-## 12. Siklus Hidup Kunci Tanda Tangan
+## 12. Siklus Hidup Kunci
+
+### Kunci tanda tangan laporan
 
 | Tahap | Aturan | Cara |
 |---|---|---|
@@ -123,7 +125,26 @@ Implementasi ini merupakan komponen kriptografi yang diuji secara terpisah. Kebe
 
 Bukti menjalankan siklus ini ada di [bukti-siklus-kunci.txt](bukti-siklus-kunci.txt).
 
-Kunci cadangan diganti dengan membuat pasangan baru. Kunci privat lama disimpan sampai cadangan terakhir yang memakainya dihapus, lalu dimusnahkan.
+### Kunci cadangan
+
+| Tahap | Aturan | Cara |
+|---|---|---|
+| Pembuatan | Pasangan X25519 dan sandi acak | `npx tsx deploy/kelola.ts siapkan` |
+| Penyimpanan | Privat terenkripsi di luar repositori; tidak dipasang ke container mana pun | Folder `cadangan` |
+| Rotasi | Setiap pergantian pengurus atau paling lama 12 bulan. Kunci lama masuk arsip | `npx tsx deploy/kelola.ts kunci-cadangan rotasi` |
+| Bila bocor | Rotasi, buat cadangan baru, hapus cadangan lama, lalu musnahkan kuncinya. Salinan cadangan yang sudah dicuri tidak dapat dilindungi lagi | `rotasi`, lalu `musnahkan` |
+| Pemusnahan | Setelah tidak ada cadangan yang masih diperlukan dari kunci itu | `npx tsx deploy/kelola.ts kunci-cadangan musnahkan <kid>` |
+
+**Alternatif saat rotasi:**
+
+| Kriteria | Enkripsi ulang semua cadangan lama | Arsipkan kunci privat lama (dipilih) |
+|---|---|---|
+| Cadangan lama tetap dapat dibuka | Ya | Ya |
+| Semua cadangan harus tersedia saat rotasi | Ya, termasuk salinan di diska lain | Tidak |
+| Risiko bila proses terhenti | Sebagian cadangan memakai kunci lama, sebagian baru | Kunci lama sudah diarsipkan sebelum diganti |
+| Jumlah kunci yang dijaga | Satu | Bertambah sampai dimusnahkan |
+
+Bukti: [bukti-kunci-cadangan.txt](bukti-kunci-cadangan.txt).
 
 ## 13. Batasan Kunci Publik
 
