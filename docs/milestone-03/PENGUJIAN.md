@@ -13,7 +13,7 @@
 
 | Pemeriksaan | Perintah | Hasil |
 |---|---|---|
-| Endpoint, keamanan, kriptografi | `npm run test:run` | 114 lulus, 0 gagal, 9 berkas ([bukti](../bukti/t3-vitest.txt)) |
+| Endpoint, keamanan, kriptografi | `npm run test:run` | 118 lulus, 0 gagal, 9 berkas ([bukti](../bukti/t3-vitest.txt)) |
 | Matriks peran | `node --test tests/rbac.test.mjs` | 19 lulus, 0 gagal |
 | Komponen AES-GCM | `node --test security/crypto/crypto.test.mjs` | 7 lulus, 0 gagal |
 | TypeScript | `npx tsc --noEmit` | Tanpa galat |

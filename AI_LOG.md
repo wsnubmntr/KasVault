@@ -58,7 +58,13 @@ Setiap implementasi dan hasil pengujian diperiksa kembali secara langsung. Infor
 - Pengembangan web: endpoint laporan, verifikasi, kunci publik, dan kurs, beserta halaman, tes, dan kontrak API.
 - Keamanan siber: lingkungan `deploy/`, aturan deteksi, skenario serangan terkendali, playbook, dan simulasi insiden.
 
-**Pemeriksaan:** Vitest 114 lulus, tes peran 19 lulus, build berhasil, dan simulasi insiden diulang dari lingkungan kosong. Keluaran aslinya disimpan di `docs/bukti/`, `docs/siber/bukti/`, dan `docs/kriptografi/`.
+**Ringkasan perintah:** mahasiswa memberikan berkas ketentuan tugas ketiga mata kuliah, meminta KasVault dilengkapi sesuai ketentuan itu, lalu meminta isinya dicocokkan dengan checkpoint cyber dan kriptografi.
+
+**Bagian yang dipakai:** seluruh keluaran AI yang tersimpan di repositori. Untuk kriptografi: `src/lib/kripto/`, `scripts/kunci.ts`, `scripts/cadangan.ts`, `deploy/kelola.ts`, endpoint laporan, dan `docs/kriptografi/`.
+
+**Cara memeriksa:** tes otomatis termasuk uji negatif, percobaan di browser, uji pemulihan dengan PostgreSQL, dan pemindaian Gitleaks.
+
+**Pemeriksaan:** Vitest 118 lulus, tes peran 19 lulus, build berhasil, dan simulasi insiden diulang dari lingkungan kosong. Keluaran aslinya disimpan di `docs/bukti/`, `docs/siber/bukti/`, dan `docs/kriptografi/`.
 
 **Checkpoint keamanan siber:** AI juga menyusun berkas checkpoint di `security/`, memindahkan aplikasi sepenuhnya ke jaringan internal, dan mengulang semua pengujian. Pemindaian port laptop pada `security/scan-after.txt` dijalankan sendiri oleh mahasiswa.
 

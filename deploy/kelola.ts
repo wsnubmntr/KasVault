@@ -5,12 +5,11 @@
 //   npx tsx deploy/kelola.ts cadangkan   membuat cadangan basis data terenkripsi
 //   npx tsx deploy/kelola.ts uji-pulih <berkas.kvh>   memulihkan ke basis data sementara, lalu membandingkan
 //   npx tsx deploy/kelola.ts pulihkan <berkas.kvh>    mengganti basis data yang dipakai aplikasi
+//   npx tsx deploy/kelola.ts kunci-cadangan [rotasi | musnahkan <kid>]
 //   npx tsx deploy/kelola.ts blokir <ip> | cabut-sesi <email> | ganti-sandi <email>
 import { execFileSync, type StdioOptions } from "node:child_process";
 import {
-  createPrivateKey,
   createPublicKey,
-  generateKeyPairSync,
   randomBytes,
 } from "node:crypto";
 import {
@@ -26,7 +25,13 @@ import { join } from "node:path";
 import { hashPassword } from "better-auth/crypto";
 
 import { bacaDaftar, rotasiKunci } from "../src/lib/kripto/gudang-kunci";
-import { dekripsiHibrida, enkripsiHibrida } from "../src/lib/kripto/hibrida";
+import { enkripsiHibrida } from "../src/lib/kripto/hibrida";
+import {
+  bukaCadangan,
+  daftarKunciCadangan,
+  musnahkanKunciCadangan,
+  rotasiKunciCadangan,
+} from "../src/lib/kripto/kunci-cadangan";
 
 const RAHASIA =
   process.env.KASVAULT_RAHASIA ?? join(homedir(), ".kasvault-secrets", "deploy");
@@ -96,22 +101,8 @@ function siapkan() {
 
   // Di produksi, privat.pem dan sandinya dipindahkan ke media luring.
   const sandiCadangan = acak();
-  const { publicKey, privateKey } = generateKeyPairSync("x25519");
-  writeFileSync(
-    join(CADANGAN, "publik.pem"),
-    publicKey.export({ type: "spki", format: "pem" })
-  );
-  writeFileSync(
-    join(CADANGAN, "privat.pem"),
-    privateKey.export({
-      type: "pkcs8",
-      format: "pem",
-      cipher: "aes-256-cbc",
-      passphrase: sandiCadangan,
-    }),
-    { mode: 0o600 }
-  );
   writeFileSync(join(CADANGAN, "sandi.txt"), sandiCadangan, { mode: 0o600 });
+  rotasiKunciCadangan(CADANGAN, sandiCadangan);
 
   docker(["build", "-q", "-t", "kasvault-alat", join(__dirname, "alat")]);
   docker([
@@ -149,13 +140,17 @@ function cadangkan(): string {
   return berkas;
 }
 
-function bukaCadangan(berkas: string): Buffer {
-  const privat = createPrivateKey({
-    key: readFileSync(join(CADANGAN, "privat.pem")),
-    passphrase: readFileSync(join(CADANGAN, "sandi.txt"), "utf8"),
-  });
+const sandiCadangan = () =>
+  readFileSync(join(CADANGAN, "sandi.txt"), "utf8").trim();
 
-  return dekripsiHibrida(readFileSync(berkas), privat);
+function bacaCadangan(berkas: string): Buffer {
+  const { kid, isi } = bukaCadangan(
+    CADANGAN,
+    sandiCadangan(),
+    readFileSync(berkas)
+  );
+  console.log(`Dibuka dengan kunci ${kid}.`);
+  return isi;
 }
 
 const psql = (basisData: string, perintah: string) =>
@@ -170,7 +165,7 @@ const SIDIK = ["User", "Account", "Kas", "KasAnggota", "Transaksi"]
   .join("\n");
 
 function ujiPulih(berkas: string) {
-  const dump = bukaCadangan(berkas);
+  const dump = bacaCadangan(berkas);
   psql("postgres", "DROP DATABASE IF EXISTS kasvault_uji_pulih;");
   psql("postgres", "CREATE DATABASE kasvault_uji_pulih;");
 
@@ -215,7 +210,7 @@ DELETE FROM "Session" WHERE "userId" IN (SELECT id FROM "User" WHERE email = :'e
 function pulihkan(berkas: string) {
   const mulai = Date.now();
   // Dekripsi lebih dulu: cadangan yang rusak gagal sebelum data disentuh.
-  const dump = bukaCadangan(berkas);
+  const dump = bacaCadangan(berkas);
 
   docker(["stop", "kv-aplikasi"]);
   try {
@@ -246,7 +241,7 @@ function pulihkan(berkas: string) {
 }
 
 async function utama() {
-const [perintah, nilai = ""] = process.argv.slice(2);
+const [perintah, nilai = "", tambahan = ""] = process.argv.slice(2);
 
   switch (perintah) {
     case "siapkan":
@@ -282,11 +277,17 @@ const [perintah, nilai = ""] = process.argv.slice(2);
       if (!/^[a-z0-9._-]+@[a-z0-9.-]+$/.test(nilai)) throw new Error("Email tidak valid.");
       await gantiSandi(nilai);
       break;
+    case "kunci-cadangan":
+      if (nilai === "rotasi") rotasiKunciCadangan(CADANGAN, sandiCadangan());
+      else if (nilai === "musnahkan") musnahkanKunciCadangan(CADANGAN, tambahan);
+      else if (nilai) throw new Error("Perintah: kunci-cadangan [rotasi | musnahkan <kid>]");
+      console.table(daftarKunciCadangan(CADANGAN, sandiCadangan()));
+      break;
     case "uji-pulih":
       ujiPulih(nilai);
       break;
     default:
-      throw new Error("Perintah: siapkan | naik | turun | cadangkan | uji-pulih | pulihkan | blokir | cabut-sesi | ganti-sandi");
+      throw new Error("Perintah: siapkan | naik | turun | cadangkan | kunci-cadangan | uji-pulih | pulihkan | blokir | cabut-sesi | ganti-sandi");
   }
 }
 

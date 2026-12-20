@@ -1,5 +1,7 @@
 # Kriptografi Kunci Publik pada KasVault
 
+Peta Bagian A dan B serta langkah demonstrasi ada di [TUGAS-3.md](TUGAS-3.md).
+
 KasVault memakai kunci publik pada dua tempat:
 
 1. **Laporan Kas bertanda tangan (Ed25519).** Anggota dapat memastikan laporan berasal dari KasVault dan belum diubah.
@@ -25,6 +27,7 @@ Kunci publik lain : false
 | Kunci tanda tangan, publik | Ed25519 | Memeriksa laporan | Terbuka untuk semua orang | `KUNCI_DIR/daftar.json` dan `GET /api/v1/kunci-publik` |
 | Kunci cadangan, publik | X25519 | Mengenkripsi cadangan | Server KasVault | `cadangan/publik.pem` |
 | Kunci cadangan, privat | X25519 | Membuka cadangan saat pemulihan | Pengelola cadangan | `cadangan/privat.pem` terenkripsi. Pada uji ini masih di laptop yang sama; pada pemakaian nyata dipindahkan ke media luring |
+| Kunci cadangan lama, privat | X25519 | Membuka cadangan sebelum rotasi | Pengelola cadangan | `cadangan/arsip/<kid>.pem`, terenkripsi, sampai dimusnahkan |
 | Kunci sementara | X25519 | Pertukaran kunci untuk satu cadangan | Proses enkripsi | Hanya di memori; kunci publiknya ikut di berkas cadangan |
 | Kunci data | AES-256 | Mengenkripsi isi satu cadangan | Proses enkripsi | Tidak disimpan; diturunkan ulang dari kunci privat cadangan |
 
@@ -58,6 +61,7 @@ Jika kunci tidak dapat dibaca, server menjawab 503. Laporan tanpa tanda tangan t
 | Tanda tangan dan verifikasi | [`tanda-tangan.ts`](../../src/lib/kripto/tanda-tangan.ts) |
 | Penyimpanan dan siklus hidup kunci | [`gudang-kunci.ts`](../../src/lib/kripto/gudang-kunci.ts), [`scripts/kunci.ts`](../../scripts/kunci.ts) |
 | Enkripsi cadangan | [`hibrida.ts`](../../src/lib/kripto/hibrida.ts), [`scripts/cadangan.ts`](../../scripts/cadangan.ts) |
+| Siklus hidup kunci cadangan | [`kunci-cadangan.ts`](../../src/lib/kripto/kunci-cadangan.ts), [`kelola.ts`](../../deploy/kelola.ts) |
 | Endpoint | `GET /api/v1/kas/{id}/laporan`, `POST /api/v1/laporan/verifikasi`, `GET /api/v1/kunci-publik` |
 | Halaman | `/kas` (Unduh), `/verifikasi` |
 

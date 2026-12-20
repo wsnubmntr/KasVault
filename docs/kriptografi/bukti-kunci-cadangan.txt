@@ -1,0 +1,57 @@
+Kunci sementara, PostgreSQL 18 sementara berisi 5 Kas dan 200 transaksi sintetis. 2026-12-20T10:48:59Z
+
+$ kelola.ts kunci-cadangan rotasi   (kunci pertama)
+┌─────────┬────────────────────┬─────────┐
+│ (index) │ kid                │ status  │
+├─────────┼────────────────────┼─────────┤
+│ 0       │ 'b90da12b1a27f704' │ 'aktif' │
+└─────────┴────────────────────┴─────────┘
+
+$ kelola.ts cadangkan
+Cadangan: kasvault-2026-12-20T10-49-04-037Z.kvh (18677 byte sebelum enkripsi)
+
+$ kelola.ts kunci-cadangan rotasi
+┌─────────┬────────────────────┬─────────┐
+│ (index) │ kid                │ status  │
+├─────────┼────────────────────┼─────────┤
+│ 0       │ 'c382960c43adf446' │ 'aktif' │
+│ 1       │ 'b90da12b1a27f704' │ 'arsip' │
+└─────────┴────────────────────┴─────────┘
+
+$ kelola.ts cadangkan
+Cadangan: kasvault-2026-12-20T10-49-08-820Z.kvh (18677 byte sebelum enkripsi)
+
+$ kelola.ts uji-pulih <cadangan lama>
+Dibuka dengan kunci b90da12b1a27f704.
+Waktu uji: 2026-12-20T10:49:12.319Z
+Lama pemulihan: 0.2 detik
+User 0 d41d8cd98f00b204e9800998ecf8427e
+Account 0 d41d8cd98f00b204e9800998ecf8427e
+Kas 5 ecf92da4703199679b072153fd2b108a
+KasAnggota 0 d41d8cd98f00b204e9800998ecf8427e
+Transaksi 200 ec1dadfbdc8acdda613a9af793685771
+Semua tabel identik dengan basis data asal.
+kode keluar 0
+
+$ kelola.ts kunci-cadangan musnahkan b90da12b1a27f704
+┌─────────┬────────────────────┬─────────┐
+│ (index) │ kid                │ status  │
+├─────────┼────────────────────┼─────────┤
+│ 0       │ 'c382960c43adf446' │ 'aktif' │
+└─────────┴────────────────────┴─────────┘
+
+$ kelola.ts uji-pulih <cadangan lama>
+Cadangan tidak dapat dibuka: berkasnya rusak atau kuncinya sudah dimusnahkan.
+kode keluar 1
+
+$ kelola.ts uji-pulih <cadangan baru>
+Dibuka dengan kunci c382960c43adf446.
+Waktu uji: 2026-12-20T10:49:20.598Z
+Lama pemulihan: 0.2 detik
+User 0 d41d8cd98f00b204e9800998ecf8427e
+Account 0 d41d8cd98f00b204e9800998ecf8427e
+Kas 5 ecf92da4703199679b072153fd2b108a
+KasAnggota 0 d41d8cd98f00b204e9800998ecf8427e
+Transaksi 200 ec1dadfbdc8acdda613a9af793685771
+Semua tabel identik dengan basis data asal.
+kode keluar 0
