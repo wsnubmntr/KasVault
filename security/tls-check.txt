@@ -1,0 +1,71 @@
+npx tsx security/detection/uji.ts kendali
+Diambil dari salinan uji (awalan kt-, jaringan kasvault-uji, port 18080/18443) dengan konfigurasi yang sama seperti deploy/compose.yml.
+
+### Versi TLS yang diterima
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 10:33 +0000
+Nmap scan report for gerbang (172.25.0.2)
+Host is up (0.000060s latency).
+rDNS record for 172.25.0.2: kt-gerbang.kasvault-uji_tepi
+
+PORT    STATE SERVICE
+443/tcp open  https
+| ssl-enum-ciphers: 
+|   TLSv1.2: 
+|     ciphers: 
+|       TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 (secp256r1) - A
+|       TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 (secp256r1) - A
+|       TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 (secp256r1) - A
+|     compressors: 
+|       NULL
+|     cipher preference: client
+|   TLSv1.3: 
+|     ciphers: 
+|       TLS_AKE_WITH_AES_128_GCM_SHA256 (X25519MLKEM768) - A
+|       TLS_AKE_WITH_AES_256_GCM_SHA384 (X25519MLKEM768) - A
+|       TLS_AKE_WITH_CHACHA20_POLY1305_SHA256 (X25519MLKEM768) - A
+|     cipher preference: client
+|_  least strength: A
+MAC Address: 76:E6:76:C0:D3:94 (Unknown)
+
+Nmap done: 1 IP address (1 host up) scanned in 0.86 seconds
+
+### Koneksi tls1
+Protocol  : TLSv1
+    Verify return code: 0 (ok)
+283B131AB9730000:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:ssl/record/rec_layer_s3.c:918:SSL alert number 70
+New, (NONE), Cipher is (NONE)
+Protocol: TLSv1
+Verification: OK
+
+### Koneksi tls1_1
+Protocol  : TLSv1.1
+    Verify return code: 0 (ok)
+28AB0DEFF6710000:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:ssl/record/rec_layer_s3.c:918:SSL alert number 70
+New, (NONE), Cipher is (NONE)
+Protocol: TLSv1.1
+Verification: OK
+
+### Koneksi tls1_2
+Protocol  : TLSv1.2
+    Verify return code: 0 (ok)
+New, TLSv1.2, Cipher is ECDHE-ECDSA-AES256-GCM-SHA384
+Protocol: TLSv1.2
+Verification: OK
+
+### Koneksi tls1_3
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Protocol: TLSv1.3
+Verification: OK
+Verify return code: 0 (ok)
+
+### HTTP dialihkan ke HTTPS, dan HSTS terpasang
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Sun, 20 Dec 2026 10:33:11 GMT
+Content-Type: text/html
+Content-Length: 162
+HTTP/2 200 
+server: nginx
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+referrer-policy: strict-origin-when-cross-origin
+strict-transport-security: max-age=86400

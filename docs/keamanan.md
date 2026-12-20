@@ -74,7 +74,7 @@ Dicatat: jenis kejadian, waktu ISO 8601, ID pengguna, ID objek bila sudah diketa
 - **Batas login:** hitungan disimpan di memori, sehingga hilang saat server dimulai ulang dan tidak dibagi antarserver.
 - **Penguncian akun:** orang lain dapat membuat login suatu akun tertahan paling lama 60 detik dengan sengaja salah menebak.
 - **HTTPS:** hanya tersedia pada lingkungan `deploy/`, dengan sertifikat CA lokal. `npm run dev` tetap HTTP.
-- **Log:** penyimpanan terpusat dan peringatan otomatis hanya ada pada lingkungan `deploy/`, lihat [DETEKSI.md](siber/DETEKSI.md).
+- **Log:** penyimpanan terpusat dan peringatan otomatis hanya ada pada lingkungan `deploy/`, lihat [alerts-analysis.md](../security/alerts-analysis.md).
 - **Layanan kurs:** KasVault mempercayai kurs dari Frankfurter. Angkanya hanya mengisi formulir dan tetap diperiksa pengguna sebelum disimpan.
 
 - `src/proxy.ts` hanya pengalihan optimistik; cookie palsu dapat melewatinya dan ditolak oleh DAL.

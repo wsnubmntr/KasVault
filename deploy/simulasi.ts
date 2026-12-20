@@ -1,12 +1,12 @@
 // Simulasi insiden: akun bendahara diambil alih lalu data Kas diubah.
-// Hanya untuk kasvault-aman dengan data sintetis. Jalankan uji.ts siapkan lebih dulu.
+// Hanya untuk kasvault-aman dengan data sintetis. Jalankan security/detection/uji.ts siapkan lebih dulu.
 //   npx tsx deploy/simulasi.ts
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-import { akun, jalankan, masuk, minta, sql } from "./uji";
+import { akun, jalankan, masuk, minta, sql } from "../security/detection/uji";
 
 const RAHASIA =
   process.env.KASVAULT_RAHASIA ?? join(homedir(), ".kasvault-secrets", "deploy");
@@ -52,6 +52,9 @@ async function utama() {
   const penyerang = jalankan(["inspect", "-f", '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', "kv-penyerang"]).trim();
   catat("T4", `Serangan dimulai dari ${penyerang}`);
   const tebakan = [1, 2, 3, 4].map(() => masuk("kv-penyerang", ADMIN, "tebakan-sandi-lemah"));
+  if (tebakan.includes(429)) {
+    throw new Error("Alamat penyerang masih ditahan pembatas login. Tunggu 60 detik, lalu jalankan lagi.");
+  }
   const berhasil = masuk("kv-penyerang", ADMIN, sandi);
   catat("T5", `Tebakan: ${tebakan.join(" ")}, lalu berhasil: ${berhasil}`);
   const ubah = minta("kv-penyerang", "PATCH", `/api/v1/kas/${kasId}`, { sesi: ADMIN, body: { saldoAwal: "9000000.00" } }).status;

@@ -1,4 +1,4 @@
-# Log Terpusat, Deteksi, dan Triase
+# Analisis Peringatan: Log Terpusat, Deteksi, dan Triase
 
 ## Log terpusat
 
@@ -8,11 +8,11 @@ Nginx, aplikasi, dan PostgreSQL mengirim log ke satu server rsyslog. Semua baris
 - **Yang tidak dicatat:** kata sandi, cookie, token, isi formulir, dan email lengkap.
 - **Alamat IP:** Nginx menimpa `X-Forwarded-For`, sehingga klien tidak dapat memalsukan alamatnya.
 
-**Sinkronisasi waktu.** Semua container memakai jam mesin Docker yang sama. Selisih jam komputer dengan `time.windows.com` 0,03 detik, dan jam container sesuai dengan jam komputer ([bukti](bukti/b-waktu.txt)).
+**Sinkronisasi waktu.** Semua container memakai jam mesin Docker yang sama. Selisih jam komputer dengan `time.windows.com` 0,03 detik, dan jam container sesuai dengan jam komputer ([bukti](../docs/siber/bukti/b-waktu.txt)).
 
 ## Aturan
 
-Kode: [aturan.mjs](../../deploy/deteksi/aturan.mjs). Log dibaca setiap detik.
+Kode: [aturan.mjs](detection/aturan.mjs). Skrip simulasinya: [uji.ts](detection/uji.ts). Log dibaca setiap detik.
 
 | Aturan | Memicu bila | Tingkat | Risiko |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Kode: [aturan.mjs](../../deploy/deteksi/aturan.mjs). Log dibaca setiap detik.
 
 ## Skenario yang memicu peringatan
 
-Perintah: `npx tsx deploy/uji.ts serang`. Penyerang memakai container terpisah (172.19.0.4).
+Perintah: `npx tsx security/detection/uji.ts serang`. Penyerang memakai container terpisah (172.19.0.4).
 
 | Skenario | Respons aplikasi | Peringatan | Jeda deteksi |
 |---|---|---|---|
@@ -32,11 +32,11 @@ Perintah: `npx tsx deploy/uji.ts serang`. Penyerang memakai container terpisah (
 | S3: akun Ani membuka enam Kas milik orang lain | 404 enam kali | D3 | 0,9 detik |
 | S4: tiga payload SQL injection dan XSS | 200, diperlakukan sebagai teks pencarian | D4 | 0,8 detik |
 
-Bukti: [skenario](bukti/b-skenario.txt), [peringatan](bukti/b-peringatan.jsonl), [cuplikan log](bukti/b-log-contoh.jsonl).
+Bukti: [skenario](../docs/siber/bukti/b-skenario.txt), [peringatan](../docs/siber/bukti/b-peringatan.jsonl), [cuplikan log](../docs/siber/bukti/b-log-contoh.jsonl).
 
 ## Triase dan penyetelan
 
-Lalu lintas wajar (`npx tsx deploy/uji.ts wajar`) dijalankan dari alamat lain (172.19.0.3), lalu seluruh log diperiksa dengan aturan awal (v1).
+Lalu lintas wajar (`npx tsx security/detection/uji.ts wajar`) dijalankan dari alamat lain (172.19.0.3), lalu seluruh log diperiksa dengan aturan awal (v1).
 
 | # | Peringatan v1 | Bukti pada log | Keputusan |
 |---|---|---|---|
@@ -57,7 +57,7 @@ Penyetelan ke v2:
 | D2 | Minimal 2 menjadi 4 kegagalan | Salah ketik tiga kali lalu berhasil adalah perilaku umum |
 | D4 | Kata tunggal seperti `union` diganti pola bersintaks, misalnya `union select` atau `' or '` | Nama organisasi dapat memuat kata itu |
 
-Hasil pada log yang sama ([bukti](bukti/b-triase.txt)):
+Hasil pada log yang sama ([bukti](../docs/siber/bukti/b-triase.txt)):
 
 | | True positive | False positive | Ketepatan | Serangan yang terdeteksi |
 |---|---:|---:|---:|---|

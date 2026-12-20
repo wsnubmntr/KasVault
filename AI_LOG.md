@@ -60,4 +60,6 @@ Setiap implementasi dan hasil pengujian diperiksa kembali secara langsung. Infor
 
 **Pemeriksaan:** Vitest 114 lulus, tes peran 19 lulus, build berhasil, dan simulasi insiden diulang dari lingkungan kosong. Keluaran aslinya disimpan di `docs/bukti/`, `docs/siber/bukti/`, dan `docs/kriptografi/`.
 
+**Checkpoint keamanan siber:** AI juga menyusun berkas checkpoint di `security/`, memindahkan aplikasi sepenuhnya ke jaringan internal, dan mengulang semua pengujian. Pemindaian port laptop pada `security/scan-after.txt` dijalankan sendiri oleh mahasiswa.
+
 **Data:** hanya akun sintetis `contoh.test`. Kunci, sandi, dan token tidak dimasukkan ke repositori.

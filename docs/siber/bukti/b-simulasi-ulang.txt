@@ -1,0 +1,19 @@
+2026-12-20T10:35:06.265Z  T0  Keadaan awal: 7 Kas, 21 transaksi, saldo awal Kas pertama 1000000.00
+2026-12-20T10:35:07.226Z  T1  Cadangan terenkripsi dibuat: kasvault-2026-12-20T10-35-07-180Z.kvh
+2026-12-20T10:35:07.422Z  T2  Transaksi sah dicatat setelah cadangan
+2026-12-20T10:35:08.002Z  T3  Laporan bertanda tangan diunduh bendahara (200)
+2026-12-20T10:35:08.080Z  T4  Serangan dimulai dari 172.25.0.3
+2026-12-20T10:35:09.642Z  T5  Tebakan: 401 401 401 401, lalu berhasil: 200
+2026-12-20T10:35:10.328Z  T6  Saldo diubah (200), satu Kas dihapus (204): 6 Kas, 22 transaksi, saldo awal Kas pertama 9000000.00
+2026-12-20T10:35:10.482Z  T7  Peringatan dibaca: D2-ambil-alih-akun 172.25.0.3 b***@contoh.test (terdeteksi 2026-12-20T10:35:10.318Z)
+2026-12-20T10:35:10.656Z  T8  Triase, perubahan oleh akun itu: ubah-kas kasId=1, hapus-kas kasId=7
+2026-12-20T10:35:27.799Z  T9  Penahanan: penyerang tidak dapat tersambung, pengguna lain 200
+2026-12-20T10:35:36.751Z  T10 Data dipulihkan dan sandi diganti: 7 Kas, 21 transaksi, saldo awal Kas pertama 1000000.00
+2026-12-20T10:35:38.463Z  T11 Sandi lama 401, sandi baru 200. Laporan sebelum insiden sah: true. Transaksi yang hilang: 1
+2026-12-20T10:35:39.085Z  T12 Transaksi dicatat ulang dari laporan. Saldo akhir 2150000.00, sebelum insiden 2150000.00. 7 Kas, 22 transaksi, saldo awal Kas pertama 1000000.00
+
+Deteksi  (T5 ke peringatan)        : 0.7 detik
+Penahanan (peringatan ke T9)       : 17.5 detik
+RTO tercapai (serangan T4 ke T12)  : 31.0 detik (target 30 menit)
+RPO tercapai (cadangan T1 ke T4)   : 0.9 detik (target 24 jam)
+kode 0

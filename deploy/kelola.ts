@@ -14,6 +14,7 @@ import {
   randomBytes,
 } from "node:crypto";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -135,6 +136,16 @@ function cadangkan(): string {
   const publik = createPublicKey(readFileSync(join(CADANGAN, "publik.pem")));
   writeFileSync(berkas, enkripsiHibrida(dump, publik));
   console.log(`Cadangan: ${nama} (${dump.length} byte sebelum enkripsi)`);
+
+  // Salinan kedua, misalnya folder pada diska lain atau folder tersinkron.
+  const salinan = process.env.KASVAULT_SALINAN;
+
+  if (salinan) {
+    mkdirSync(salinan, { recursive: true });
+    copyFileSync(berkas, join(salinan, nama));
+    console.log(`Salinan: ${salinan}`);
+  }
+
   return berkas;
 }
 

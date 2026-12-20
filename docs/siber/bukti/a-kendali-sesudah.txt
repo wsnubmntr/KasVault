@@ -1,15 +1,16 @@
+Diambil dari salinan uji (awalan kt-, jaringan kasvault-uji, port 18080/18443) dengan konfigurasi yang sama seperti deploy/compose.yml.
 
 ### Port gerbang dari jaringan klien
-Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 09:31 +0000
-Nmap scan report for gerbang (172.19.0.2)
-Host is up (0.000039s latency).
-rDNS record for 172.19.0.2: kv-gerbang.kasvault-aman_tepi
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 10:31 +0000
+Nmap scan report for gerbang (172.25.0.2)
+Host is up (0.000055s latency).
+rDNS record for 172.25.0.2: kt-gerbang.kasvault-uji_tepi
 Not shown: 65533 filtered tcp ports (no-response)
 PORT    STATE SERVICE
 80/tcp  open  http
 443/tcp open  https
 
-Nmap done: 1 IP address (1 host up) scanned in 66.26 seconds
+Nmap done: 1 IP address (1 host up) scanned in 65.89 seconds
 
 ### Nama layanan dalam tidak dikenal klien
 aplikasi: tidak ditemukan
@@ -17,15 +18,15 @@ basisdata: tidak ditemukan
 log: tidak ditemukan
 
 ### Akses langsung ke alamat IP layanan dalam
-Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 09:32 +0000
-Nmap scan report for 172.20.0.3
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 10:32 +0000
+Nmap scan report for 172.30.11.3
 Host is up.
 
 PORT     STATE    SERVICE
 3000/tcp filtered ppp
 5432/tcp filtered postgresql
 
-Nmap scan report for 172.22.0.2
+Nmap scan report for 172.26.0.2
 Host is up.
 
 PORT     STATE    SERVICE
@@ -34,9 +35,38 @@ PORT     STATE    SERVICE
 
 Nmap done: 2 IP addresses (2 hosts up) scanned in 4.54 seconds
 
+### Jaringan setiap container
+/kt-gerbang: kasvault-uji_aplikasi kasvault-uji_tepi 
+/kt-aplikasi: kasvault-uji_aplikasi kasvault-uji_data 
+/kt-basisdata: kasvault-uji_data
+
+### Sifat internal jaringan
+kasvault-uji_tepi: internal=false
+kasvault-uji_aplikasi: internal=true
+kasvault-uji_data: internal=true
+
+### Aplikasi tidak dapat ke internet, kecuali dua layanan yang diizinkan
+GAGAL https://1.1.1.1 ENETUNREACH
+GAGAL https://example.com EAI_AGAIN
+403 http://gerbang:3001/lain
+200 http://gerbang:3001/kurs?base=USD&symbols=IDR
+200 http://gerbang:3001/cuaca?latitude=-6.2&longitude=106.8&current=temperature_2m
+
+### Jalur keluar tidak dapat dipakai klien
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 10:33 +0000
+Nmap scan report for gerbang (172.25.0.2)
+Host is up.
+rDNS record for 172.25.0.2: kt-gerbang.kasvault-uji_tepi
+
+PORT     STATE    SERVICE
+3000/tcp filtered ppp
+3001/tcp filtered nessus
+
+Nmap done: 1 IP address (1 host up) scanned in 3.04 seconds
+
 ### Gerbang tidak dapat mencapai basis data
-Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 09:32 +0000
-Nmap scan report for 172.22.0.2
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 10:33 +0000
+Nmap scan report for 172.26.0.2
 Host is up.
 
 PORT     STATE    SERVICE
@@ -45,10 +75,10 @@ PORT     STATE    SERVICE
 Nmap done: 1 IP address (1 host up) scanned in 3.54 seconds
 
 ### Versi TLS yang diterima
-Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 09:32 +0000
-Nmap scan report for gerbang (172.19.0.2)
-Host is up (0.00064s latency).
-rDNS record for 172.19.0.2: kv-gerbang.kasvault-aman_tepi
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-20 10:33 +0000
+Nmap scan report for gerbang (172.25.0.2)
+Host is up (0.000060s latency).
+rDNS record for 172.25.0.2: kt-gerbang.kasvault-uji_tepi
 
 PORT    STATE SERVICE
 443/tcp open  https
@@ -68,14 +98,14 @@ PORT    STATE SERVICE
 |       TLS_AKE_WITH_CHACHA20_POLY1305_SHA256 (X25519MLKEM768) - A
 |     cipher preference: client
 |_  least strength: A
-MAC Address: C6:6F:2B:3C:A1:03 (Unknown)
+MAC Address: 76:E6:76:C0:D3:94 (Unknown)
 
-Nmap done: 1 IP address (1 host up) scanned in 0.82 seconds
+Nmap done: 1 IP address (1 host up) scanned in 0.86 seconds
 
 ### Koneksi tls1
 Protocol  : TLSv1
     Verify return code: 0 (ok)
-28BB3044B77C0000:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:ssl/record/rec_layer_s3.c:918:SSL alert number 70
+283B131AB9730000:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:ssl/record/rec_layer_s3.c:918:SSL alert number 70
 New, (NONE), Cipher is (NONE)
 Protocol: TLSv1
 Verification: OK
@@ -83,7 +113,7 @@ Verification: OK
 ### Koneksi tls1_1
 Protocol  : TLSv1.1
     Verify return code: 0 (ok)
-28CBB78F7A700000:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:ssl/record/rec_layer_s3.c:918:SSL alert number 70
+28AB0DEFF6710000:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:ssl/record/rec_layer_s3.c:918:SSL alert number 70
 New, (NONE), Cipher is (NONE)
 Protocol: TLSv1.1
 Verification: OK
@@ -104,7 +134,7 @@ Verify return code: 0 (ok)
 ### HTTP dialihkan ke HTTPS, dan HSTS terpasang
 HTTP/1.1 301 Moved Permanently
 Server: nginx
-Date: Sun, 20 Dec 2026 09:32:54 GMT
+Date: Sun, 20 Dec 2026 10:33:11 GMT
 Content-Type: text/html
 Content-Length: 162
 HTTP/2 200 
@@ -114,35 +144,35 @@ referrer-policy: strict-origin-when-cross-origin
 strict-transport-security: max-age=86400
 
 ### Port yang dibuka di komputer
-kv-nginx: 
-kv-penyerang: 
-kv-warga: 
-kv-aplikasi: 3000/tcp
-kv-basisdata: 5432/tcp
-kv-deteksi: 
-kv-log: 127.0.0.1:5514->5514/tcp
-kv-gerbang: 127.0.0.1:80->80/tcp, 127.0.0.1:443->443/tcp
+kt-warga: 
+kt-penyerang: 
+kt-nginx: 
+kt-aplikasi: 3000/tcp
+kt-basisdata: 5432/tcp
+kt-deteksi: 
+kt-gerbang: 127.0.0.1:18080->80/tcp, 127.0.0.1:18443->443/tcp
+kt-log: 127.0.0.1:15514->5514/tcp
 
 ### Aturan firewall yang aktif
 table ip nat {
 	chain DOCKER_OUTPUT {
 		ip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 xt target "DNAT"
-		ip daddr 127.0.0.11 udp dport 53 counter packets 7 bytes 393 xt target "DNAT"
+		ip daddr 127.0.0.11 udp dport 53 counter packets 7 bytes 403 xt target "DNAT"
 	}
 
 	chain OUTPUT {
 		type nat hook output priority dstnat; policy accept;
-		ip daddr 127.0.0.11 counter packets 7 bytes 393 jump DOCKER_OUTPUT
+		ip daddr 127.0.0.11 counter packets 7 bytes 403 jump DOCKER_OUTPUT
 	}
 
 	chain DOCKER_POSTROUTING {
-		ip saddr 127.0.0.11 tcp sport 34093 counter packets 0 bytes 0 xt target "SNAT"
-		ip saddr 127.0.0.11 udp sport 51986 counter packets 0 bytes 0 xt target "SNAT"
+		ip saddr 127.0.0.11 tcp sport 33601 counter packets 0 bytes 0 xt target "SNAT"
+		ip saddr 127.0.0.11 udp sport 43241 counter packets 0 bytes 0 xt target "SNAT"
 	}
 
 	chain POSTROUTING {
 		type nat hook postrouting priority srcnat; policy accept;
-		ip daddr 127.0.0.11 counter packets 7 bytes 393 jump DOCKER_POSTROUTING
+		ip daddr 127.0.0.11 counter packets 7 bytes 403 jump DOCKER_POSTROUTING
 	}
 }
 table inet kasvault {
@@ -158,13 +188,15 @@ table inet kasvault {
 		ct state established,related accept
 		ct state invalid drop
 		tcp dport { 80, 443 } ct state new accept
+		ip saddr 172.30.11.0/24 tcp dport 3001 ct state new accept
 	}
 
 	chain keluar {
 		type filter hook output priority filter; policy drop;
 		oif "lo" accept
 		ct state established,related accept
-		tcp dport 3000 ct state new accept
+		ip daddr 172.30.11.0/24 tcp dport 3000 ct state new accept
+		tcp dport 443 ct state new accept
 	}
 }
 
@@ -174,8 +206,8 @@ DITOLAK DROP TABLE "Kas" -> must be owner of table Kas
 DITOLAK SELECT count(*) FROM pg_authid -> permission denied for table pg_authid
 
 ### Jam antar-container (UTC)
-2026-12-20T09:32:57Z
-kv-gerbang: 2026-12-20T09:32:58Z
-kv-aplikasi: 2026-12-20T09:32:58Z
-kv-basisdata: 2026-12-20T09:32:58Z
-kv-log: 2026-12-20T09:32:58Z
+2026-12-20T10:33:13Z
+kt-gerbang: 2026-12-20T10:33:15Z
+kt-aplikasi: 2026-12-20T10:33:15Z
+kt-basisdata: 2026-12-20T10:33:15Z
+kt-log: 2026-12-20T10:33:15Z

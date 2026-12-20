@@ -1,6 +1,6 @@
 # Playbook Tanggap Insiden: Pengambilalihan Akun dan Perubahan Data
 
-Berlaku untuk peringatan **D1** sampai **D4** pada [DETEKSI.md](DETEKSI.md).
+Berlaku untuk peringatan **D1** sampai **D4** pada [alerts-analysis.md](../../security/alerts-analysis.md).
 
 ## Target
 

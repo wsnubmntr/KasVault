@@ -1,5 +1,5 @@
 // Aturan deteksi. Versi 1 adalah aturan awal; versi 2 hasil penyetelan
-// berdasarkan false positive pada docs/siber/DETEKSI.md.
+// berdasarkan false positive pada security/alerts-analysis.md.
 const MENIT = 60_000;
 
 const POLA_INJEKSI = {

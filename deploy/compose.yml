@@ -61,6 +61,9 @@ services:
     env_file: ["${KASVAULT_RAHASIA}/aplikasi.env"]
     environment:
       KUNCI_DIR: /kunci
+      # Layanan luar hanya dapat dicapai lewat daftar izin di gerbang.
+      KURS_API_URL: http://gerbang:3001/kurs
+      CUACA_API_URL: http://gerbang:3001/cuaca
     volumes:
       - ${KASVAULT_RAHASIA}/kunci:/kunci:ro
     tmpfs:
@@ -68,8 +71,7 @@ services:
       - /app/.next/cache:rw,noexec,nosuid,size=64m,uid=1001,gid=1001
     pids_limit: 100
     mem_limit: 512m
-    # "internet" hanya untuk permintaan keluar ke layanan kurs dan cuaca.
-    networks: [aplikasi, data, internet]
+    networks: [aplikasi, data]
     logging: *log
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/masuk"]
@@ -133,7 +135,7 @@ services:
     user: "0"
     command: ["node", "/deteksi/deteksi.mjs", "/log/kasvault.jsonl", "--ikuti", "/peringatan/peringatan.jsonl"]
     volumes:
-      - ./deteksi:/deteksi:ro
+      - ../security/detection:/deteksi:ro
       - log:/log:ro
       - peringatan:/peringatan
     network_mode: none
@@ -167,10 +169,12 @@ services:
 
 networks:
   tepi:
-  aplikasi: { internal: true }
+  aplikasi:
+    internal: true
+    ipam:
+      config: [{ subnet: 172.30.10.0/24 }] # dipakai aturan firewall.nft
   data: { internal: true }
   catatan:
-  internet:
 
 volumes:
   basisdata:

@@ -14,6 +14,9 @@ table inet kasvault {
     ct state established,related accept
     ct state invalid drop
     tcp dport { 80, 443 } ct state new accept
+
+    # Permintaan keluar milik aplikasi, hanya dari jaringan aplikasi.
+    ip saddr 172.30.10.0/24 tcp dport 3001 ct state new accept
   }
 
   chain keluar {
@@ -21,6 +24,9 @@ table inet kasvault {
 
     oif "lo" accept
     ct state established,related accept
-    tcp dport 3000 ct state new accept
+    ip daddr 172.30.10.0/24 tcp dport 3000 ct state new accept
+
+    # Nginx ke layanan kurs dan cuaca.
+    tcp dport 443 ct state new accept
   }
 }

@@ -78,4 +78,4 @@ Dijalankan pada 20 Desember 2026 dengan `npx vitest run tests/vitest/kripto.test
 
 Ringkasan: 14 dari 14 skenario berhasil. KP-01 dan KP-02 juga dicoba lewat halaman `/verifikasi` di browser ([gambar](../bukti/t3-verifikasi-diubah.jpg)).
 
-Cadangan asli dari PostgreSQL juga diuji: pemulihannya identik dengan basis data asal, dan berkas yang diubah satu bit ditolak. Lihat [LAPORAN.md](../siber/LAPORAN.md#cadangan-dan-uji-pemulihan).
+Cadangan asli dari PostgreSQL juga diuji: pemulihannya identik dengan basis data asal, dan berkas yang diubah satu bit ditolak. Lihat [backup-restore.md](../../security/backup-restore.md#uji-pemulihan).
