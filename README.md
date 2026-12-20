@@ -24,6 +24,9 @@ Pengembangan versi ini mencakup:
 ### Modul 10
 Akun demo diganti dengan Better Auth 1.7.30: pendaftaran, sesi di PostgreSQL, peran ADMIN dan PENGGUNA, serta keanggotaan Kas.
 
+### Modul 11
+Laboratorium keamanan OWASP Top 10:2025: security headers dan CSP, pembatasan percobaan login, log keamanan, dan bukti uji di `docs/bukti/`.
+
 ## Fitur Utama
 
 1. **Dashboard Keuangan**  

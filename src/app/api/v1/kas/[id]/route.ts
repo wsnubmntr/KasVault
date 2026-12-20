@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/problem";
 import { skemaKasUbah } from "@/lib/skema";
 import { ambilSesi } from "@/lib/dal";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { boleh, cakupanKas } from "@/lib/otorisasi";
 
 type RouteContext = {
@@ -58,6 +59,11 @@ export async function GET(_request: Request, context: RouteContext) {
     });
 
     if (!kas) {
+      catatKejadian("akses_ditolak", {
+        userId: sesi.user.id,
+        kasId: hasilId.data,
+        rute: "GET /api/v1/kas/[id]",
+      });
       return kasTidakDitemukan();
     }
 
@@ -92,7 +98,10 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 
   if (!boleh(sesi.user, "kas:ubah")) {
-    return aksesDitolak("Hanya ADMIN yang dapat mengubah Kas.");
+    return aksesDitolak("Hanya ADMIN yang dapat mengubah Kas.", {
+      userId: sesi.user.id,
+      rute: "PATCH /api/v1/kas/[id]",
+    });
   }
 
   const hasilId = await bacaId(context.params);
@@ -152,7 +161,10 @@ export async function DELETE(_request: Request, context: RouteContext) {
   }
 
   if (!boleh(sesi.user, "kas:hapus")) {
-    return aksesDitolak("Hanya ADMIN yang dapat menghapus Kas.");
+    return aksesDitolak("Hanya ADMIN yang dapat menghapus Kas.", {
+      userId: sesi.user.id,
+      rute: "DELETE /api/v1/kas/[id]",
+    });
   }
 
   const hasilId = await bacaId(context.params);

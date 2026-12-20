@@ -1,0 +1,21 @@
+$ GET /api/v1/kas/401 sebagai Budi
+HTTP/1.1 200 OK
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+content-type: application/json
+Date: Sun, 20 Dec 2026 08:04:10 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"data":{"id":401,"nama":"Kas Lab Ani","periode":"2026/2027","saldoAwal":"100000","dibuatPada":"2026-12-20T08:03:41.256Z"}}
+
+$ PATCH /api/v1/kas/401 sebagai Budi
+HTTP/1.1 200 OK
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+content-type: application/json
+Date: Sun, 20 Dec 2026 08:04:11 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"data":{"id":401,"nama":"Diubah oleh Budi","periode":"2026/2027","saldoAwal":"100000","dibuatPada":"2026-12-20T08:03:41.256Z"}}

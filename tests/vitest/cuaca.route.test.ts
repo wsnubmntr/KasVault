@@ -10,6 +10,7 @@ const cuacaMock = vi.hoisted(() => ({
   ambilSuhuKampus: vi.fn<() => Promise<number | null>>(),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/eksternal/cuaca", () => cuacaMock);
 
 import { GET } from "../../src/app/api/v1/cuaca/route";

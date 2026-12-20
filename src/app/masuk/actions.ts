@@ -32,6 +32,12 @@ export async function masuk(
       headers: await headers(),
     });
   } catch (error) {
+    if (isAPIError(error) && error.statusCode === 429) {
+      return {
+        pesan: "Terlalu banyak percobaan masuk. Coba lagi dalam satu menit.",
+      };
+    }
+
     // Pesan netral hanya untuk penolakan Better Auth; gangguan server
     // (misalnya database mati) tidak disamarkan sebagai salah kata sandi.
     if (isAPIError(error) && error.statusCode < 500) {

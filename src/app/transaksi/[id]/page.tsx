@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 
 import { prisma } from "../../../../lib/prisma";
 import { sesiWajib } from "@/lib/dal";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { cakupanTransaksi } from "@/lib/otorisasi";
 import AppNavigation from "../../components/AppNavigation";
 import PageHeader from "../../components/PageHeader";
@@ -76,6 +77,11 @@ async function TransactionDetailContent({
   });
 
   if (!transaction) {
+    catatKejadian("akses_ditolak", {
+      userId: sesi.user.id,
+      transaksiId: idTransaksi,
+      rute: "/transaksi/[id]",
+    });
     notFound();
   }
 

@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "../../../lib/prisma";
 import { ambilSesi } from "@/lib/dal";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { boleh, cakupanKas } from "@/lib/otorisasi";
 import { skemaAnggotaKas, skemaHapusAnggotaKas, skemaKas } from "@/lib/skema";
 import {
@@ -25,6 +26,7 @@ export async function tambahKasAction(
   }
 
   if (!boleh(sesi.user, "kas:buat")) {
+    catatKejadian("akses_ditolak", { userId: sesi.user.id, rute: "tambahKasAction" });
     return { pesan: PESAN_DITOLAK };
   }
 
@@ -79,6 +81,7 @@ export async function ubahKasAction(
   }
 
   if (!boleh(sesi.user, "kas:ubah")) {
+    catatKejadian("akses_ditolak", { userId: sesi.user.id, rute: "ubahKasAction" });
     return { pesan: PESAN_DITOLAK };
   }
 
@@ -161,6 +164,7 @@ export async function hapusKasAction(
   }
 
   if (!boleh(sesi.user, "kas:hapus")) {
+    catatKejadian("akses_ditolak", { userId: sesi.user.id, rute: "hapusKasAction" });
     return { pesan: PESAN_DITOLAK };
   }
 
@@ -223,6 +227,7 @@ export async function tambahAnggotaKasAction(
   }
 
   if (!boleh(sesi.user, "kas:kelola-anggota")) {
+    catatKejadian("akses_ditolak", { userId: sesi.user.id, rute: "tambahAnggotaKasAction" });
     return { pesan: PESAN_DITOLAK };
   }
 
@@ -280,6 +285,7 @@ export async function hapusAnggotaKasAction(
   }
 
   if (!boleh(sesi.user, "kas:kelola-anggota")) {
+    catatKejadian("akses_ditolak", { userId: sesi.user.id, rute: "hapusAnggotaKasAction" });
     return { pesan: PESAN_DITOLAK };
   }
 

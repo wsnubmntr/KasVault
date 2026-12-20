@@ -1,0 +1,23 @@
+$ GET /api/v1/kas?nama=lab sebagai Ani (pencarian normal)
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+content-type: application/json
+Date: Sun, 20 Dec 2026 08:15:44 GMT
+
+{"data":[{"id":401,"nama":"Kas Lab Ani","periode":"2026/2027","dibuatPada":"2026-12-20T08:03:41.256Z","saldoAwal":"100000"}],"meta":{"halaman":1,"batas":10,"total":1}}
+
+$ GET /api/v1/kas?nama=%' OR 1=1 --  sebagai Ani (payload)
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+content-type: application/json
+Date: Sun, 20 Dec 2026 08:15:44 GMT
+
+{"data":[],"meta":{"halaman":1,"batas":10,"total":0}}

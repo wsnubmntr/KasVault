@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { skemaKasIdTransaksi, skemaTransaksi } from "@/lib/skema";
 import { ambilSesi } from "@/lib/dal";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { boleh, cakupanKas, cakupanTransaksi } from "@/lib/otorisasi";
 import { prisma } from "../../../lib/prisma";
 import {
@@ -27,6 +28,7 @@ export async function tambahTransaksiAction(
   }
 
   if (!boleh(sesi.user, "transaksi:buat")) {
+    catatKejadian("akses_ditolak", { userId: sesi.user.id, rute: "tambahTransaksiAction" });
     return { pesan: PESAN_DITOLAK };
   }
 
@@ -70,6 +72,11 @@ export async function tambahTransaksiAction(
     });
 
     if (!kas) {
+      catatKejadian("akses_ditolak", {
+        userId: sesi.user.id,
+        kasId,
+        rute: "tambahTransaksiAction",
+      });
       return {
         pesan: "Kas tidak ditemukan.",
         nilai,
@@ -116,6 +123,7 @@ export async function ubahTransaksiAction(
   }
 
   if (!boleh(sesi.user, "transaksi:ubah")) {
+    catatKejadian("akses_ditolak", { userId: sesi.user.id, rute: "ubahTransaksiAction" });
     return { pesan: PESAN_DITOLAK };
   }
 
@@ -204,6 +212,7 @@ export async function hapusTransaksiAction(
   }
 
   if (!boleh(sesi.user, "transaksi:hapus")) {
+    catatKejadian("akses_ditolak", { userId: sesi.user.id, rute: "hapusTransaksiAction" });
     return { pesan: PESAN_DITOLAK };
   }
 
