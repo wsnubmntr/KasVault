@@ -8,10 +8,13 @@ info:
 servers:
   - url: http://localhost:3000
     description: Local development server
-security: []
+security:
+  - cookieAuth: []
 tags:
   - name: Kas
     description: Kas and its related transactions
+  - name: Pengguna
+    description: Registered users
   - name: Cuaca
     description: Current campus weather information
 paths:
@@ -49,6 +52,8 @@ paths:
                   total: 1
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           description: |
             Unexpected database or server errors are rethrown to Next.js.
@@ -93,6 +98,10 @@ paths:
                   dibuatPada: '2026-11-29T07:00:00.000Z'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
         '422':
@@ -127,6 +136,8 @@ paths:
                   dibuatPada: '2026-11-29T07:00:00.000Z'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -170,6 +181,10 @@ paths:
                   dibuatPada: '2026-11-29T07:00:00.000Z'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -191,6 +206,10 @@ paths:
           description: Kas deleted. The response has no body.
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -234,14 +253,36 @@ paths:
                   total: 1
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalProblem'
 
+  /api/v1/pengguna:
+    get:
+      operationId: listPengguna
+      summary: List users (ADMIN only)
+      description: Returns a minimal user DTO without password or session data.
+      tags:
+        - Pengguna
+      responses:
+        '200':
+          description: All registered users ordered by creation time.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PenggunaCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/cuaca:
     get:
       operationId: getCuaca
+      security: []
       summary: Get campus weather
       description: Returns the current campus temperature.
       tags:
@@ -260,6 +301,11 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
 
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: better-auth.session_token
   parameters:
     KasId:
       name: id
@@ -470,6 +516,27 @@ components:
             $ref: '#/components/schemas/Transaksi'
         meta:
           $ref: '#/components/schemas/PaginationMeta'
+    PenggunaCollection:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [id, name, email, role]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              email:
+                type: string
+                format: email
+              role:
+                type: string
+                enum: [ADMIN, PENGGUNA]
     PaginationMeta:
       type: object
       required:
@@ -551,8 +618,30 @@ components:
                 title: JSON tidak valid
                 status: 400
                 detail: Body request harus berisi JSON yang valid.
+    Unauthorized:
+      description: No valid session.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Autentikasi diperlukan
+            status: 401
+            detail: Silakan masuk terlebih dahulu.
+    Forbidden:
+      description: The signed-in role lacks the required permission.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Akses ditolak
+            status: 403
+            detail: Hanya ADMIN yang dapat mengubah Kas.
     NotFound:
-      description: Kas with the requested ID does not exist.
+      description: Kas does not exist or the user is not a member of it.
       content:
         application/problem+json:
           schema:

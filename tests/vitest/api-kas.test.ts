@@ -10,6 +10,28 @@ import {
 } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw new Error(`REDIRECT:${path}`);
+  },
+}));
+vi.mock("next/cache", () => ({
+  revalidatePath: () => undefined,
+}));
+
+const mockAuthState = vi.hoisted(() => ({
+  sesi: undefined as
+    | {
+        session: { id: string; userId: string };
+        user: { id: string; email: string; name: string; role: "ADMIN" | "PENGGUNA" };
+      }
+    | null
+    | undefined,
+}));
+
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: async () => mockAuthState.sesi,
+}));
 
 import { prisma } from "../../lib/prisma";
 import {
@@ -22,12 +44,30 @@ import {
   PATCH as patchKas,
 } from "../../src/app/api/v1/kas/[id]/route";
 import { GET as getKasTransactions } from "../../src/app/api/v1/kas/[id]/transaksi/route";
+import {
+  ubahTransaksiAction,
+  hapusTransaksiAction,
+  tambahTransaksiAction,
+} from "../../src/app/transaksi/actions";
+
+function gunakanSesiPengguna(userId = "pengguna-test") {
+  mockAuthState.sesi = {
+    session: { id: "session-pengguna-test", userId },
+    user: {
+      id: userId,
+      email: "pengguna@example.test",
+      name: "Pengguna Test",
+      role: "PENGGUNA",
+    },
+  };
+}
 
 type KasFixture = Awaited<ReturnType<typeof prisma.kas.create>>;
 
 let fixtureKas: KasFixture | undefined;
 let fixturePrefix = "";
 let ownedKasNames = new Set<string>();
+let ownedUserIds = new Set<string>();
 
 function currentKas(): KasFixture {
   if (!fixtureKas) {
@@ -112,13 +152,31 @@ async function createRelatedTransaction(kasId: number) {
 }
 
 beforeEach(async () => {
+  mockAuthState.sesi = {
+    session: { id: "session-admin-test", userId: "admin-test" },
+    user: {
+      id: "admin-test",
+      email: "admin@example.test",
+      name: "Admin Test",
+      role: "ADMIN",
+    },
+  };
   fixtureKas = undefined;
   fixturePrefix = `vitest-api-${randomUUID()}`;
   ownedKasNames = new Set<string>();
+  ownedUserIds = new Set<string>();
   fixtureKas = await createKas(`${fixturePrefix}-seed`);
 });
 
 afterEach(async () => {
+  if (ownedUserIds.size > 0) {
+    await prisma.kasAnggota.deleteMany({
+      where: { userId: { in: [...ownedUserIds] } },
+    });
+    await prisma.user.deleteMany({
+      where: { id: { in: [...ownedUserIds] } },
+    });
+  }
   if (ownedKasNames.size === 0) {
     return;
   }
@@ -146,6 +204,173 @@ afterAll(async () => {
 });
 
 describe("API Kas", () => {
+  it("unauthorized boundary: pengguna tanpa session ditolak GET Kas", async () => {
+    mockAuthState.sesi = null;
+    const response = await getKasList(makeRequest("/api/v1/kas"));
+    expect(response.status).toBe(401);
+  });
+
+  it("unauthorized boundary: pengguna tanpa session ditolak POST Kas", async () => {
+    mockAuthState.sesi = null;
+    const response = await postKas(
+      makeRequest("/api/v1/kas", "POST", {
+        nama: "Tidak boleh",
+        periode: "2026/2027",
+        saldoAwal: "100",
+      })
+    );
+    expect(response.status).toBe(401);
+  });
+
+  it("unauthorized boundary: PENGGUNA ditolak POST Kas", async () => {
+    gunakanSesiPengguna();
+    const response = await postKas(
+      makeRequest("/api/v1/kas", "POST", {
+        nama: "Tidak boleh",
+        periode: "2026/2027",
+        saldoAwal: "100",
+      })
+    );
+    expect(response.status).toBe(403);
+  });
+
+  it("unauthorized boundary: PENGGUNA ditolak PATCH Kas", async () => {
+    gunakanSesiPengguna();
+    const response = await patchKas(
+      makeRequest(`/api/v1/kas/${currentKas().id}`, "PATCH", {
+        nama: "Tidak boleh",
+      }),
+      { params: Promise.resolve({ id: String(currentKas().id) }) }
+    );
+    expect(response.status).toBe(403);
+  });
+
+  it("unauthorized boundary: PENGGUNA ditolak DELETE Kas", async () => {
+    gunakanSesiPengguna();
+    const response = await deleteKas(
+      new Request(`http://localhost/api/v1/kas/${currentKas().id}`, {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ id: String(currentKas().id) }) }
+    );
+    expect(response.status).toBe(403);
+  });
+
+  it("unauthorized boundary: PENGGUNA ditolak membaca Kas tanpa membership", async () => {
+    gunakanSesiPengguna();
+    const response = await getKasDetail(
+      makeRequest(`/api/v1/kas/${currentKas().id}`),
+      { params: Promise.resolve({ id: String(currentKas().id) }) }
+    );
+    expect(response.status).toBe(404);
+  });
+
+  it("unauthorized boundary: PENGGUNA ditolak membaca transaksi Kas tanpa membership", async () => {
+    gunakanSesiPengguna();
+    const response = await getKasTransactions(
+      makeRequest(`/api/v1/kas/${currentKas().id}/transaksi`),
+      { params: Promise.resolve({ id: String(currentKas().id) }) }
+    );
+    expect(response.status).toBe(404);
+  });
+
+  it("unauthorized boundary: PENGGUNA ditolak update transaksi", async () => {
+    gunakanSesiPengguna();
+    const form = new FormData();
+    form.set("id", "1");
+    form.set("description", "Tidak boleh");
+    form.set("amount", "100");
+    form.set("type", "Pemasukan");
+    form.set("category", "Iuran");
+    expect((await ubahTransaksiAction({}, form)).pesan).toBe("Akses ditolak.");
+  });
+
+  it("unauthorized boundary: PENGGUNA ditolak delete transaksi", async () => {
+    gunakanSesiPengguna();
+    const form = new FormData();
+    form.set("id", "1");
+    expect((await hapusTransaksiAction({}, form)).pesan).toBe("Akses ditolak.");
+  });
+
+  it("unauthorized boundary: PENGGUNA ditolak create transaksi pada Kas tanpa membership", async () => {
+    gunakanSesiPengguna();
+    const form = new FormData();
+    form.set("kasId", String(currentKas().id));
+    form.set("description", "Tidak boleh");
+    form.set("amount", "100");
+    form.set("type", "Pemasukan");
+    form.set("category", "Iuran");
+    const status = await tambahTransaksiAction({}, form);
+    expect(status.pesan).toBe("Kas tidak ditemukan.");
+  });
+
+  it("positive boundary: ADMIN dapat membuat Kas", async () => {
+    const response = await postKas(
+      makeRequest("/api/v1/kas", "POST", {
+        nama: newKasName(),
+        periode: "2026/2027",
+        saldoAwal: "100",
+      })
+    );
+    expect(response.status).toBe(201);
+  });
+
+  it("positive boundary: PENGGUNA dapat membaca Kas yang menjadi anggotanya", async () => {
+    const userId = randomUUID();
+    ownedUserIds.add(userId);
+    await prisma.user.create({
+      data: {
+        id: userId,
+        name: "Pengguna Member",
+        email: `member-${randomUUID()}@example.test`,
+        role: "PENGGUNA",
+      },
+    });
+    await prisma.kasAnggota.create({
+      data: { userId, kasId: currentKas().id },
+    });
+    gunakanSesiPengguna(userId);
+
+    const response = await getKasDetail(
+      makeRequest(`/api/v1/kas/${currentKas().id}`),
+      { params: Promise.resolve({ id: String(currentKas().id) }) }
+    );
+    expect(response.status).toBe(200);
+  });
+
+  it("positive boundary: PENGGUNA dapat membuat transaksi pada Kas yang menjadi anggotanya", async () => {
+    const userId = randomUUID();
+    ownedUserIds.add(userId);
+    await prisma.user.create({
+      data: {
+        id: userId,
+        name: "Pengguna Member",
+        email: `member-${randomUUID()}@example.test`,
+        role: "PENGGUNA",
+      },
+    });
+    await prisma.kasAnggota.create({
+      data: { userId, kasId: currentKas().id },
+    });
+    gunakanSesiPengguna(userId);
+
+    const form = new FormData();
+    form.set("kasId", String(currentKas().id));
+    form.set("description", "Transaksi member");
+    form.set("amount", "100");
+    form.set("type", "Pemasukan");
+    form.set("category", "Iuran");
+
+    await expect(tambahTransaksiAction({}, form)).rejects.toThrow(
+      "REDIRECT:/transaksi"
+    );
+
+    const transaksi = await prisma.transaksi.findFirst({
+      where: { kasId: currentKas().id, createdById: userId },
+    });
+    expect(transaksi).not.toBeNull();
+  });
+
   it("GET daftar Kas mengembalikan data dan saldo Decimal sebagai string", async () => {
     const kas = currentKas();
     const response = await getKasList(

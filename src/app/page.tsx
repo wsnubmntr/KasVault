@@ -13,8 +13,10 @@ import {
   TransaksiTerbaruLoading,
   TransaksiTerbaruPanel,
 } from "./components/DashboardKeuangan";
+import TombolKeluar from "./components/TombolKeluar";
 import { keluar } from "./masuk/actions";
-import { wajibLogin } from "@/lib/akses";
+import { sesiWajib } from "@/lib/dal";
+import { cakupanTransaksi } from "@/lib/otorisasi";
 
 export default function Home() {
   return (
@@ -38,9 +40,11 @@ async function DashboardContent() {
   await connection();
 
   // Memeriksa sesi dan role pengguna
-  const sesi = await wajibLogin();
+  const sesi = await sesiWajib();
 
-  const dataTransaksi = mulaiQueryTransaksiDashboard();
+  const dataTransaksi = mulaiQueryTransaksiDashboard(
+    cakupanTransaksi(sesi.user)
+  );
 
   // Data tujuan keuangan masih berupa simulasi
   const goals = [
@@ -178,16 +182,20 @@ async function DashboardContent() {
                 aria-hidden="true"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 font-bold text-emerald-700"
               >
-                B
+                {sesi.user.role === "ADMIN" ? "A" : "P"}
               </span>
 
               <div>
                 <p className="text-sm font-semibold text-slate-800">
-                  {sesi.role === "BENDAHARA" ? "Bendahara" : "Anggota"}
+                  {sesi.user.role === "ADMIN" ? "Admin" : "Pengguna"}
                 </p>
                 <p className="text-xs text-slate-600">
-                  {sesi.email}
+                  {sesi.user.email}
                 </p>
+              </div>
+
+              <div className="md:hidden">
+                <TombolKeluar />
               </div>
             </div>
           </header>
@@ -217,10 +225,13 @@ async function DashboardContent() {
                 <p className="mt-1 text-sm text-slate-600">
                   Lihat progres pengumpulan dana untuk kegiatan bersama.
                 </p>
+                <p className="mt-1 text-xs text-amber-700">
+                  Data tujuan berikut bersifat simulasi.
+                </p>
               </div>
 
               <span className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
-                2 tujuan aktif
+                Data tujuan simulasi
               </span>
             </div>
 

@@ -5,7 +5,8 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 
 import { prisma } from "../../../../lib/prisma";
-import { wajibLogin } from "@/lib/akses";
+import { sesiWajib } from "@/lib/dal";
+import { cakupanTransaksi } from "@/lib/otorisasi";
 import AppNavigation from "../../components/AppNavigation";
 import PageHeader from "../../components/PageHeader";
 
@@ -49,7 +50,7 @@ async function TransactionDetailContent({
   await connection();
 
   // Memastikan pengguna sudah login
-  const sesi = await wajibLogin();
+  const sesi = await sesiWajib();
 
   const { id } = await params;
 
@@ -64,10 +65,10 @@ async function TransactionDetailContent({
     notFound();
   }
 
-  // Mengambil detail transaksi dari PostgreSQL
-  const transaction = await prisma.transaksi.findUnique({
+  const transaction = await prisma.transaksi.findFirst({
     where: {
       id: idTransaksi,
+      ...cakupanTransaksi(sesi.user),
     },
     include: {
       kas: true,
@@ -91,7 +92,7 @@ async function TransactionDetailContent({
   return (
     <main className="min-h-screen bg-slate-50 p-4 text-slate-800 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-4xl">
-        <AppNavigation role={sesi.role} />
+        <AppNavigation role={sesi.user.role} />
 
         <div className="mb-8 mt-5">
           <p className="mb-3 text-sm text-slate-500">

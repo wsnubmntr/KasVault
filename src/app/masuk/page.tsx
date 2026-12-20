@@ -23,7 +23,13 @@ export default function HalamanMasuk() {
         <FormMasuk />
 
         <p className="mt-5 text-center text-xs text-slate-500">
-          Akun demo untuk keperluan praktikum.
+          Belum memiliki akun?{" "}
+          <a
+            href="/registrasi"
+            className="font-semibold text-emerald-700 hover:text-emerald-800"
+          >
+            Registrasi
+          </a>
         </p>
       </section>
     </main>

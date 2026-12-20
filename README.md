@@ -21,6 +21,9 @@ Pengembangan versi ini mencakup:
 - Halaman detail transaksi.
 - Seed data sintetis untuk pengujian database.
 
+### Modul 10
+Akun demo diganti dengan Better Auth 1.7.30: pendaftaran, sesi di PostgreSQL, peran ADMIN dan PENGGUNA, serta keanggotaan Kas.
+
 ## Fitur Utama
 
 1. **Dashboard Keuangan**  
@@ -57,9 +60,9 @@ Pengembangan versi ini mencakup:
 | Tailwind CSS 4 | Styling antarmuka |
 | PostgreSQL 18 | Database relasional |
 | Prisma ORM 7 | Pengelolaan database |
+| Better Auth 1.7.30 | Autentikasi aplikasi |
 | Zod 4 | Validasi input |
 | Node.js | Runtime JavaScript |
-| bcryptjs | Verifikasi hash password |
 | Docker | Menjalankan PostgreSQL dalam container |
 
 ## Struktur Database
@@ -138,14 +141,14 @@ Isi variabel berikut sesuai konfigurasi lokal:
 
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/DATABASE_NAME"
-DEMO_EMAIL="admin@example.com"
-DEMO_KATA_SANDI_HASH_BASE64=""
+BETTER_AUTH_SECRET=""
+BETTER_AUTH_URL="http://localhost:3000"
 ```
 
 Keterangan:
 - `DATABASE_URL` digunakan untuk koneksi PostgreSQL.
-- `DEMO_EMAIL` merupakan email akun demo.
-- `DEMO_KATA_SANDI_HASH_BASE64` merupakan hash password bcrypt yang direpresentasikan dalam Base64.
+- `BETTER_AUTH_SECRET` adalah nilai acak minimal 32 karakter, misalnya dari `openssl rand -base64 32`.
+- `BETTER_AUTH_URL` adalah alamat aplikasi.
 
 Gunakan nilai konfigurasi lokal yang sesuai. Jangan menyimpan kredensial asli ke repository GitHub.
 
@@ -174,6 +177,16 @@ npx prisma db seed
 ```
 
 Seed menggunakan data sintetis dan operasi upsert agar dapat dijalankan kembali tanpa membuat duplikasi data seed.
+
+### 8. Membuat akun ADMIN
+
+Daftarkan akun melalui `/registrasi`, lalu naikkan perannya:
+
+```bash
+npx tsx prisma/jadikan-admin.ts admin@contoh.test
+```
+
+ADMIN dapat membuat Kas dan menambahkan anggota pada halaman Kas. Pengguna baru tidak melihat Kas apa pun sebelum ditambahkan sebagai anggota.
 
 ## Menjalankan Aplikasi
 
@@ -247,9 +260,9 @@ Dokumentasi lengkap hasil pengujian dan bukti screenshot disimpan dalam folder `
 
 ## Keamanan dan Batasan Implementasi
 
-KasVault menggunakan validasi sisi server, autentikasi berbasis sesi, cookie HTTP-only, serta bcrypt untuk memverifikasi hash password akun demo.
+KasVault menggunakan validasi sisi server, Better Auth dengan hash kata sandi scrypt, cookie HTTP-only, serta otorisasi berbasis peran dan keanggotaan Kas. Matriks aksesnya ada di [docs/keamanan.md](docs/keamanan.md).
 
-Penyimpanan sesi saat ini menggunakan Map di memori server sehingga masih memiliki keterbatasan ketika server restart atau aplikasi dijalankan pada beberapa instance.
+Sesi disimpan di PostgreSQL sehingga tetap berlaku setelah server dimulai ulang dan dapat dicabut.
 
 Komponen kriptografi AES-256-GCM dikembangkan secara terpisah pada folder `security/crypto/`. Komponen tersebut menggunakan authentication tag untuk memeriksa integritas data. Implementasinya belum terintegrasi langsung dengan penyimpanan transaksi PostgreSQL.
 
@@ -273,5 +286,4 @@ Universitas Pertamina
 ---
 
 **KasVault - Kas Terjaga, Organisasi Terpercaya.**
-'@ | Set-Content -Path "README.md" -Encoding utf8
 

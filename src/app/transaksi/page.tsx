@@ -7,7 +7,8 @@ import TransaksiForm from "./TransaksiForm";
 import EditTransaksiForm from "./EditTransaksiForm";
 import HapusTransaksiButton from "./HapusTransaksiButton";
 import { prisma } from "../../../lib/prisma";
-import { wajibLogin } from "@/lib/akses";
+import { sesiWajib } from "@/lib/dal";
+import { boleh, cakupanKas, cakupanTransaksi } from "@/lib/otorisasi";
 
 function formatRupiah(amount: number) {
   return new Intl.NumberFormat("id-ID", {
@@ -20,10 +21,18 @@ function formatRupiah(amount: number) {
 export default async function TransaksiPage() {
   await connection();
 
-  const sesi = await wajibLogin();
-  const isBendahara = sesi.role === "BENDAHARA";
+  const sesi = await sesiWajib();
+  const bolehUbah = boleh(sesi.user, "transaksi:ubah");
+  const bolehHapus = boleh(sesi.user, "transaksi:hapus");
+
+  const kasPilihan = await prisma.kas.findMany({
+    where: cakupanKas(sesi.user),
+    orderBy: { nama: "asc" },
+    select: { id: true, nama: true },
+  });
 
   const dataTransaksi = await prisma.transaksi.findMany({
+    where: cakupanTransaksi(sesi.user),
     orderBy: {
       tanggal: "desc",
     },
@@ -48,7 +57,7 @@ export default async function TransaksiPage() {
   return (
     <main className="min-h-screen bg-slate-50 p-4 text-slate-800 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-6xl">
-        <AppNavigation role={sesi.role} />
+        <AppNavigation role={sesi.user.role} />
 
         <div className="mb-8 mt-5">
           <p className="mb-3 text-sm text-slate-500">
@@ -61,15 +70,21 @@ export default async function TransaksiPage() {
           />
 
           <p className="mt-2 text-sm text-slate-500">
-            Login sebagai: <span className="font-semibold">{sesi.role}</span>
+            Login sebagai: <span className="font-semibold">{sesi.user.role}</span>
           </p>
         </div>
 
-        {isBendahara && <TransaksiForm />}
+        {kasPilihan.length > 0 ? (
+          <TransaksiForm kasPilihan={kasPilihan} />
+        ) : (
+          <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            Belum ada Kas yang dapat dipilih untuk mencatat transaksi.
+          </p>
+        )}
 
-        {!isBendahara && (
+        {!bolehUbah && (
           <p className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-            Anda masuk sebagai Anggota. Akses Anda hanya untuk melihat data transaksi.
+            Anda dapat menambah transaksi pada kas yang diikuti.
           </p>
         )}
 
@@ -169,21 +184,21 @@ export default async function TransaksiPage() {
                             Detail
                           </Link>
 
-                          {isBendahara && (
-                            <>
-                              <EditTransaksiForm
-                                id={transaction.id}
-                                description={transaction.description}
-                                amount={String(transaction.amount)}
-                                type={transaction.type}
-                                category={transaction.category}
-                              />
+                          {bolehUbah && (
+                            <EditTransaksiForm
+                              id={transaction.id}
+                              description={transaction.description}
+                              amount={String(transaction.amount)}
+                              type={transaction.type}
+                              category={transaction.category}
+                            />
+                          )}
 
-                              <HapusTransaksiButton
-                                id={transaction.id}
-                                description={transaction.description}
-                              />
-                            </>
+                          {bolehHapus && (
+                            <HapusTransaksiButton
+                              id={transaction.id}
+                              description={transaction.description}
+                            />
                           )}
                         </div>
                       </td>

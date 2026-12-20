@@ -5,7 +5,16 @@ import { useActionState } from "react";
 import FormField from "../components/FormField";
 import { tambahTransaksiAction } from "./actions";
 
-export default function TransaksiForm() {
+type KasPilihan = {
+  id: number;
+  nama: string;
+};
+
+export default function TransaksiForm({
+  kasPilihan,
+}: {
+  kasPilihan: KasPilihan[];
+}) {
   const [status, formAction, pending] = useActionState(
     tambahTransaksiAction,
     {}
@@ -28,6 +37,34 @@ export default function TransaksiForm() {
 
       <form action={formAction} noValidate className="mt-6 space-y-5">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <FormField label="Kas tujuan" htmlFor="kasId">
+            <>
+              <select
+                id="kasId"
+                name="kasId"
+                defaultValue=""
+                required
+                aria-invalid={Boolean(galat?.kasId)}
+                aria-describedby={galat?.kasId ? "kasId-error" : undefined}
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="" disabled>
+                  Pilih Kas
+                </option>
+                {kasPilihan.map((kas) => (
+                  <option key={kas.id} value={kas.id}>
+                    {kas.nama}
+                  </option>
+                ))}
+              </select>
+              {galat?.kasId && (
+                <p id="kasId-error" className="mt-1 text-sm text-red-600">
+                  {galat.kasId[0]}
+                </p>
+              )}
+            </>
+          </FormField>
+
           <FormField label="Nama transaksi" htmlFor="description">
             <>
               <input

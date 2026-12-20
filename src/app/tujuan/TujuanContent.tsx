@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Role } from "@/lib/sesi";
+import { boleh, type RoleAplikasi } from "@/lib/otorisasi";
 import AppNavigation from "../components/AppNavigation";
 import PageHeader from "../components/PageHeader";
 import FormField from "../components/FormField";
@@ -127,7 +127,8 @@ function GoalCard({ goal }: { goal: Tujuan }) {
   );
 }
 
-export default function TujuanContent({ role }: { role: Role }) {
+export default function TujuanContent({ role }: { role: RoleAplikasi }) {
+  const bolehBuat = boleh({ role }, "tujuan:buat");
   const [tujuan, setTujuan] = useState<Tujuan[]>(dataAwal);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -224,6 +225,11 @@ export default function TujuanContent({ role }: { role: Role }) {
           </p>
         </div>
 
+        <p className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          Data tujuan pada halaman ini bersifat simulasi dan belum tersimpan
+          sebagai data aktual KasVault.
+        </p>
+
         <section
           aria-label="Ringkasan tujuan keuangan"
           className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
@@ -254,7 +260,7 @@ export default function TujuanContent({ role }: { role: Role }) {
         </section>
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
-          {role === "BENDAHARA" && (
+          {bolehBuat && (
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-1">
               <div className="mb-6">
                 <h2 className="text-lg font-bold text-slate-800">
@@ -358,7 +364,7 @@ export default function TujuanContent({ role }: { role: Role }) {
 
           <section
             className={
-              role === "BENDAHARA"
+              bolehBuat
                 ? "lg:col-span-2"
                 : "lg:col-span-3"
             }

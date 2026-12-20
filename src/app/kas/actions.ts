@@ -5,15 +5,28 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "../../../lib/prisma";
-import { wajibRole } from "@/lib/akses";
-import { skemaKas } from "@/lib/skema";
-import type { StatusForm } from "@/lib/status-form";
+import { ambilSesi } from "@/lib/dal";
+import { boleh, cakupanKas } from "@/lib/otorisasi";
+import { skemaAnggotaKas, skemaHapusAnggotaKas, skemaKas } from "@/lib/skema";
+import {
+  PESAN_BELUM_MASUK,
+  PESAN_DITOLAK,
+  type StatusForm,
+} from "@/lib/status-form";
 
 export async function tambahKasAction(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
-  await wajibRole("BENDAHARA");
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return { pesan: PESAN_BELUM_MASUK };
+  }
+
+  if (!boleh(sesi.user, "kas:buat")) {
+    return { pesan: PESAN_DITOLAK };
+  }
 
   const mentah = Object.fromEntries(formData);
 
@@ -59,7 +72,15 @@ export async function ubahKasAction(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
-  await wajibRole("BENDAHARA");
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return { pesan: PESAN_BELUM_MASUK };
+  }
+
+  if (!boleh(sesi.user, "kas:ubah")) {
+    return { pesan: PESAN_DITOLAK };
+  }
 
   const id = Number(formData.get("id"));
 
@@ -95,6 +116,7 @@ export async function ubahKasAction(
     await prisma.kas.update({
       where: {
         id,
+        ...cakupanKas(sesi.user),
       },
       data: {
         nama: hasil.data.nama,
@@ -132,7 +154,15 @@ export async function hapusKasAction(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
-  await wajibRole("BENDAHARA");
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return { pesan: PESAN_BELUM_MASUK };
+  }
+
+  if (!boleh(sesi.user, "kas:hapus")) {
+    return { pesan: PESAN_DITOLAK };
+  }
 
   const id = Number(formData.get("id"));
 
@@ -143,8 +173,8 @@ export async function hapusKasAction(
   }
 
   try {
-    const kas = await prisma.kas.findUnique({
-      where: { id },
+    const kas = await prisma.kas.findFirst({
+      where: { id, ...cakupanKas(sesi.user) },
       include: {
         _count: {
           select: {
@@ -167,7 +197,7 @@ export async function hapusKasAction(
     }
 
     await prisma.kas.delete({
-      where: { id },
+      where: { id, ...cakupanKas(sesi.user) },
     });
   } catch (error) {
     console.error("hapusKasAction gagal:", error);
@@ -180,4 +210,101 @@ export async function hapusKasAction(
   revalidatePath("/kas");
   revalidatePath("/");
   redirect("/kas");
+}
+
+export async function tambahAnggotaKasAction(
+  _sebelumnya: StatusForm,
+  formData: FormData
+): Promise<StatusForm> {
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return { pesan: PESAN_BELUM_MASUK };
+  }
+
+  if (!boleh(sesi.user, "kas:kelola-anggota")) {
+    return { pesan: PESAN_DITOLAK };
+  }
+
+  const nilai = { email: String(formData.get("email") ?? "") };
+  const hasil = skemaAnggotaKas.safeParse(Object.fromEntries(formData));
+
+  if (!hasil.success) {
+    return { pesan: hasil.error.issues[0].message, nilai };
+  }
+
+  const { kasId, email } = hasil.data;
+
+  try {
+    const [kas, pengguna] = await Promise.all([
+      prisma.kas.findFirst({
+        where: { id: kasId, ...cakupanKas(sesi.user) },
+        select: { id: true },
+      }),
+      prisma.user.findUnique({ where: { email }, select: { id: true } }),
+    ]);
+
+    if (!kas) {
+      return { pesan: "Kas tidak ditemukan.", nilai };
+    }
+
+    if (!pengguna) {
+      return { pesan: "Akun dengan email tersebut belum terdaftar.", nilai };
+    }
+
+    const kunci = { userId: pengguna.id, kasId: kas.id };
+
+    await prisma.kasAnggota.upsert({
+      where: { userId_kasId: kunci },
+      update: {},
+      create: kunci,
+    });
+  } catch (error) {
+    console.error("tambahAnggotaKasAction gagal:", error);
+
+    return { pesan: "Anggota gagal ditambahkan. Silakan coba lagi.", nilai };
+  }
+
+  revalidatePath("/kas");
+  return {};
+}
+
+export async function hapusAnggotaKasAction(
+  _sebelumnya: StatusForm,
+  formData: FormData
+): Promise<StatusForm> {
+  const sesi = await ambilSesi();
+
+  if (!sesi) {
+    return { pesan: PESAN_BELUM_MASUK };
+  }
+
+  if (!boleh(sesi.user, "kas:kelola-anggota")) {
+    return { pesan: PESAN_DITOLAK };
+  }
+
+  const hasil = skemaHapusAnggotaKas.safeParse(Object.fromEntries(formData));
+
+  if (!hasil.success) {
+    return { pesan: "Data anggota tidak valid." };
+  }
+
+  const { kasId, userId } = hasil.data;
+
+  try {
+    const { count } = await prisma.kasAnggota.deleteMany({
+      where: { kasId, userId, kas: cakupanKas(sesi.user) },
+    });
+
+    if (count === 0) {
+      return { pesan: "Anggota tidak ditemukan." };
+    }
+  } catch (error) {
+    console.error("hapusAnggotaKasAction gagal:", error);
+
+    return { pesan: "Anggota gagal dihapus. Silakan coba lagi." };
+  }
+
+  revalidatePath("/kas");
+  return {};
 }
